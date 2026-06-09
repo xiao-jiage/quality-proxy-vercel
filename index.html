@@ -1,0 +1,3558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>质量数据分析模块</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            dark: {
+              primary: '#0a0e17',
+              secondary: '#1a1f2e',
+              card: '#141824',
+              border: '#2a3142'
+            },
+            neon: {
+              cyan: '#00d4ff',
+              purple: '#a855f7',
+              green: '#22c55e',
+              orange: '#f59e0b',
+              red: '#ef4444',
+              yellow: '#eab308',
+              pink: '#ec4899'
+            }
+          },
+          fontFamily: {
+            display: ['Orbitron', 'sans-serif'],
+            body: ['Inter', 'sans-serif'],
+            mono: ['Roboto Mono', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    /* 自定义颜色类 */
+    .bg-dark-primary { background-color: #0a0e17; }
+    .bg-dark-secondary { background-color: #1a1f2e; }
+    .bg-dark-card { background-color: #141824; }
+    .border-dark-border { border-color: #2a3142; }
+    .text-neon-cyan { color: #00d4ff; }
+    .text-neon-purple { color: #a855f7; }
+    .text-neon-green { color: #22c55e; }
+    .text-neon-orange { color: #f59e0b; }
+    .text-neon-red { color: #ef4444; }
+    .text-neon-yellow { color: #eab308; }
+    .text-neon-blue { color: #3b82f6; }
+    .bg-neon-cyan\/20 { background-color: rgba(0, 212, 255, 0.2); }
+    .bg-neon-purple\/20 { background-color: rgba(168, 85, 247, 0.2); }
+    .bg-neon-green\/20 { background-color: rgba(34, 197, 94, 0.2); }
+    .bg-neon-orange\/20 { background-color: rgba(245, 158, 11, 0.2); }
+    .bg-neon-red\/20 { background-color: rgba(239, 68, 68, 0.2); }
+    .from-neon-cyan { --tw-gradient-from: #00d4ff var(--tw-gradient-from-position); }
+    .to-neon-purple { --tw-gradient-to: #a855f7 var(--tw-gradient-to-position); }
+    .from-neon-green { --tw-gradient-from: #22c55e var(--tw-gradient-from-position); }
+    .to-emerald-500 { --tw-gradient-to: #10b981 var(--tw-gradient-to-position); }
+    .bg-gradient-to-r { background: linear-gradient(to right, var(--tw-gradient-from), var(--tw-gradient-to)); }
+    .bg-clip-text { -webkit-background-clip: text; background-clip: text; }
+    .text-transparent { color: transparent; }
+    .focus\:border-neon-cyan:focus { border-color: #00d4ff; }
+    .focus\:ring-neon-cyan\/30:focus { --tw-ring-color: rgba(0, 212, 255, 0.3); }
+    .hover\:border-neon-red:hover { border-color: #ef4444; }
+    .hover\:bg-white\/5:hover { background-color: rgba(255, 255, 255, 0.05); }
+    .border-neon-cyan { border-color: #00d4ff; }
+    .border-neon-purple { border-color: #a855f7; }
+    
+    /* 自定义字体类 */
+    .font-display { font-family: 'Orbitron', sans-serif; }
+    .font-body { font-family: 'Inter', sans-serif; }
+    .font-mono { font-family: 'Roboto Mono', monospace; }
+    
+    /* 其他样式 */
+    .glow-cyan { box-shadow: 0 0 20px rgba(0, 212, 255, 0.5); }
+    .glow-purple { box-shadow: 0 0 20px rgba(168, 85, 247, 0.5); }
+    .glow-green { box-shadow: 0 0 20px rgba(34, 197, 94, 0.5); }
+    .glow-orange { box-shadow: 0 0 20px rgba(245, 158, 11, 0.5); }
+    .text-glow-cyan { text-shadow: 0 0 10px rgba(0, 212, 255, 0.8); }
+    .text-glow-purple { text-shadow: 0 0 10px rgba(168, 85, 247, 0.8); }
+    .card-gradient { background: linear-gradient(135deg, rgba(0, 212, 255, 0.1) 0%, rgba(168, 85, 247, 0.1) 100%); }
+    .border-gradient {
+      border: 2px solid transparent;
+      background: linear-gradient(#141824, #141824) padding-box,
+                  linear-gradient(135deg, #00d4ff, #a855f7) border-box;
+    }
+    .hover-lift {
+      transition: all 0.3s ease;
+    }
+    .hover-lift:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+    }
+    .stat-card {
+      background-color: #141824;
+      border-radius: 0.75rem;
+      padding: 1.25rem;
+      border: 1px solid #2a3142;
+      background: linear-gradient(135deg, rgba(0, 212, 255, 0.1) 0%, rgba(168, 85, 247, 0.1) 100%);
+      transition: all 0.3s ease;
+    }
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+    }
+    .btn-cyber {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+      padding-top: 0.75rem;
+      padding-bottom: 0.75rem;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      color: white;
+      transition: all 0.3s ease;
+      background: linear-gradient(135deg, #00d4ff 0%, #a855f7 100%);
+      box-shadow: 0 4px 15px rgba(0, 212, 255, 0.3);
+    }
+    .btn-cyber:hover {
+      box-shadow: 0 6px 25px rgba(0, 212, 255, 0.5);
+      transform: translateY(-2px);
+    }
+    .tab-active {
+      color: #00d4ff;
+      border-bottom: 2px solid #00d4ff;
+      text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+    }
+    
+    body {
+      background: linear-gradient(135deg, #0a0e17 0%, #1a1f2e 50%, #0a0e17 100%);
+      background-attachment: fixed;
+    }
+    
+    .noise-bg::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1;
+    }
+    
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1a1f2e;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(135deg, #00d4ff, #a855f7);
+      border-radius: 4px;
+    }
+    
+    .chart-container {
+      position: relative;
+      height: 300px;
+    }
+    
+    /* 表头冻结样式 */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .sticky-left {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+    }
+
+    .sticky-left-header {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+    }
+
+    /* 表头背景颜色 */
+    .bg-header-gray {
+      background: linear-gradient(135deg, #4A5568, #2D3748);
+    }
+
+    .bg-month {
+      background: linear-gradient(135deg, #3182CE, #2B6CB0);
+    }
+
+    .bg-stage {
+      background: linear-gradient(135deg, #38A169, #2F855A);
+    }
+
+    /* 表格样式优化 */
+    .table-wrapper {
+      position: relative;
+      max-height: 600px;
+      overflow: auto;
+      border: 1px solid #2a3142;
+      border-radius: 8px;
+    }
+
+    .table-wrapper table {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    .table-wrapper th,
+    .table-wrapper td {
+      white-space: nowrap;
+      border-collapse: collapse;
+    }
+
+    /* 表格行样式 */
+    .table-row-odd {
+      background-color: rgba(45, 55, 72, 0.3);
+    }
+
+    .table-row-even {
+      background-color: rgba(74, 85, 104, 0.1);
+    }
+
+    /* 数据单元格样式 */
+    .data-cell {
+      min-width: 70px;
+    }
+
+    /* 非零值高亮 */
+    .data-cell:not(:empty) {
+      color: #22c55e;
+      font-weight: 500;
+    }
+
+    /* Toast 动画 */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 登录页遮罩层优化 */
+    #loginOverlay {
+      transition: opacity 0.3s ease;
+    }
+
+    /* 响应式优化 */
+    @media (max-width: 768px) {
+      .btn-cyber { padding: 0.6rem 1rem; font-size: 0.85rem; }
+      .stat-card { padding: 0.75rem; }
+      .chart-container { height: 220px; }
+    }
+
+    @media (max-width: 480px) {
+      h1 { font-size: 1.25rem !important; }
+      .container { padding-left: 0.5rem; padding-right: 0.5rem; }
+    }
+  </style>
+</head>
+<body class="noise-bg min-h-screen text-white font-body">
+  <div id="app" class="relative z-10">
+    <!-- 顶部导航 -->
+    <header class="bg-dark-secondary/80 backdrop-blur-lg border-b border-dark-border sticky top-0 z-50">
+      <div class="container mx-auto px-4 py-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-4">
+            <h1 class="text-2xl font-display font-bold bg-gradient-to-r from-neon-cyan to-neon-purple bg-clip-text text-transparent">
+              质量数据分析系统
+            </h1>
+          </div>
+          <div class="flex items-center gap-6">
+            <div class="text-sm text-gray-400">
+              <i class="fa fa-calendar mr-2 text-neon-cyan"></i>
+              <span id="currentDate"></span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 导航标签 -->
+        <nav class="flex gap-8 mt-4 border-b border-dark-border">
+          <button onclick="navigateTo('dashboard')" id="tab-dashboard" class="pb-3 px-2 font-medium transition-all tab-active">
+            <i class="fa fa-dashboard mr-2"></i>主界面
+          </button>
+          <button onclick="navigateTo('electrical')" id="tab-electrical" class="pb-3 px-2 font-medium text-gray-400 hover:text-white transition-all">
+            <i class="fa fa-bolt mr-2"></i>电气装配产线
+          </button>
+          <button onclick="navigateTo('pcb')" id="tab-pcb" class="pb-3 px-2 font-medium text-gray-400 hover:text-white transition-all">
+            <i class="fa fa-microchip mr-2"></i>PCB产线
+          </button>
+          <button onclick="navigateTo('smtExperience')" id="tab-smtExperience" class="pb-3 px-2 font-medium text-gray-400 hover:text-white transition-all">
+            <i class="fa fa-microchip mr-2"></i>SMT过程不良经验库
+          </button>
+          <button onclick="navigateTo('dipExperience')" id="tab-dipExperience" class="pb-3 px-2 font-medium text-gray-400 hover:text-white transition-all">
+            <i class="fa fa-plug mr-2"></i>DIP过程不良经验库
+          </button>
+          <button onclick="navigateTo('dataTable')" id="tab-dataTable" class="pb-3 px-2 font-medium text-gray-400 hover:text-white transition-all">
+            <i class="fa fa-table mr-2"></i>数据表格
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- 主界面 Dashboard -->
+    <div id="page-dashboard" class="container mx-auto px-4 py-8">
+      <!-- 数据导入区 -->
+      <div class="bg-dark-card rounded-2xl p-6 mb-8 border-gradient">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div class="flex items-center gap-4 flex-wrap">
+            <label class="font-medium">选择月份：</label>
+            <input type="month" id="monthPicker" class="bg-dark-secondary border border-dark-border rounded-lg px-4 py-2 text-white focus:border-neon-cyan focus:outline-none focus:ring-2 focus:ring-neon-cyan/30" onchange="updateDashboard()">
+          </div>
+          <div class="flex gap-3 flex-wrap">
+            <label for="fileInput" class="btn-cyber cursor-pointer">
+              <i class="fa fa-upload mr-2"></i>导入数据
+            </label>
+            <input type="file" id="fileInput" accept=".xlsx,.xls" class="hidden" multiple>
+            <button onclick="exportData()" id="exportBtn" class="btn-cyber bg-gradient-to-r from-neon-purple to-pink-500" disabled>
+              <i class="fa fa-download mr-2"></i>导出数据
+            </button>
+            <button onclick="saveData()" id="saveBtn" class="btn-cyber bg-gradient-to-r from-neon-blue to-cyan-500">
+              <i class="fa fa-save mr-2"></i>保存数据
+            </button>
+            <button onclick="clearData()" class="px-6 py-3 rounded-lg font-semibold bg-dark-secondary border border-dark-border hover:border-neon-red text-white transition-all">
+              <i class="fa fa-trash mr-2"></i>清空
+            </button>
+            <button onclick="fetchFromProxy()" id="proxyFetchBtn" class="btn-cyber bg-gradient-to-r from-neon-cyan to-neon-purple">
+              <i class="fa fa-cloud-download mr-2"></i>拉取数据
+            </button>
+          </div>
+        </div>
+        <div id="saveTime" class="text-gray-400 text-sm mt-3">
+          上次保存：<span id="lastSaveTime">未保存</span>
+        </div>
+      </div>
+
+      <!-- 代理连接状态栏 -->
+      <div id="proxyStatusBar" class="bg-dark-card rounded-xl px-4 py-2 mb-4 flex items-center gap-3 text-sm border border-dark-border">
+        <span id="proxyDot" class="w-2 h-2 rounded-full bg-gray-500 inline-block"></span>
+        <span id="proxyStatusText" class="text-gray-400">检查代理服务中...</span>
+        <button onclick="showProxyConfig()" class="ml-auto text-neon-cyan hover:underline text-xs">查看详情</button>
+        <button onclick="retryProxyConnect()" id="retryProxyBtn" class="text-neon-green hover:underline text-xs hidden">重新连接</button>
+      </div>
+
+      <!-- 产品线选择 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div onclick="navigateTo('electrical')" class="bg-dark-card rounded-2xl p-8 border-gradient hover-lift cursor-pointer group">
+          <div class="flex items-center gap-4 mb-4">
+            <div class="w-16 h-16 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">
+              <i class="fa fa-bolt"></i>
+            </div>
+            <div>
+              <h2 class="text-2xl font-display font-bold text-neon-cyan text-glow-cyan">电气装配产线</h2>
+              <p class="text-gray-400">电气装配质量数据分析</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-4 mt-6">
+            <div class="text-center">
+              <p class="text-3xl font-mono font-bold text-neon-cyan" id="electrical-total">0</p>
+              <p class="text-sm text-gray-400">总检验数</p>
+            </div>
+            <div class="text-center">
+              <p class="text-3xl font-mono font-bold text-neon-red" id="electrical-defect">0</p>
+              <p class="text-sm text-gray-400">总不良数</p>
+            </div>
+            <div class="text-center">
+              <p class="text-3xl font-mono font-bold text-neon-green" id="electrical-rate">0%</p>
+              <p class="text-sm text-gray-400">合格率</p>
+            </div>
+          </div>
+        </div>
+        
+        <div onclick="navigateTo('pcb')" class="bg-dark-card rounded-2xl p-8 border-gradient hover-lift cursor-pointer group">
+          <div class="flex items-center gap-4 mb-4">
+            <div class="w-16 h-16 rounded-xl bg-gradient-to-br from-neon-purple to-pink-500 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">
+              <i class="fa fa-microchip"></i>
+            </div>
+            <div>
+              <h2 class="text-2xl font-display font-bold text-neon-purple text-glow-purple">PCB产线</h2>
+              <p class="text-gray-400">PCB生产质量数据分析</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-4 mt-6">
+            <div class="text-center">
+              <p class="text-3xl font-mono font-bold text-neon-purple" id="pcb-total">0</p>
+              <p class="text-sm text-gray-400">总检验数</p>
+            </div>
+            <div class="text-center">
+              <p class="text-3xl font-mono font-bold text-neon-red" id="pcb-defect">0</p>
+              <p class="text-sm text-gray-400">总不良数</p>
+            </div>
+            <div class="text-center">
+              <p class="text-3xl font-mono font-bold text-neon-green" id="pcb-rate">0%</p>
+              <p class="text-sm text-gray-400">合格率</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 质量指标总览 -->
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+        <div class="stat-card glow-cyan">
+          <p class="text-gray-400 text-sm mb-2">综合合格率</p>
+          <p class="text-4xl font-mono font-bold text-neon-cyan text-glow-cyan" id="overall-pass-rate">0%</p>
+        </div>
+        <div class="stat-card glow-purple">
+          <p class="text-gray-400 text-sm mb-2">总不良数</p>
+          <p class="text-4xl font-mono font-bold text-neon-purple" id="total-defects">0</p>
+        </div>
+        <div class="stat-card glow-green">
+          <p class="text-gray-400 text-sm mb-2">综合总检验数</p>
+          <p class="text-4xl font-mono font-bold text-neon-green" id="total-inspection">-</p>
+        </div>
+      </div>
+
+      <!-- TOP不良类型 -->
+      <div class="bg-dark-card rounded-2xl p-8 border-gradient">
+        <h3 class="text-xl font-display font-bold mb-6 flex items-center gap-3">
+          <i class="fa fa-exclamation-triangle text-neon-orange"></i>
+          <span class="text-neon-orange">TOP不良类型</span>
+        </h3>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <!-- 电气装配产线TOP不良 -->
+          <div>
+            <h4 class="text-lg font-semibold text-neon-cyan mb-4 flex items-center gap-2">
+              <i class="fa fa-bolt"></i>电气装配产线 TOP5
+            </h4>
+            <div class="space-y-3" id="electrical-top-defects-dashboard">
+              <p class="text-gray-400 text-sm">暂无数据</p>
+            </div>
+          </div>
+          
+          <!-- PCB产线TOP不良 -->
+          <div>
+            <h4 class="text-lg font-semibold text-neon-purple mb-4 flex items-center gap-2">
+              <i class="fa fa-microchip"></i>PCB产线 TOP5
+            </h4>
+            <div class="space-y-3" id="pcb-top-defects-dashboard">
+              <p class="text-gray-400 text-sm">暂无数据</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 电气装配分析页面 -->
+    <div id="page-electrical" class="container mx-auto px-4 py-8 hidden">
+      <div class="mb-6">
+        <h2 class="text-3xl font-display font-bold text-neon-cyan mb-2">
+          <i class="fa fa-bolt mr-3"></i>电气装配不良数据分析
+        </h2>
+        <p class="text-gray-400">分析装配、接线、线缆制作、其他四道工序的27种不良类型质量状况</p>
+      </div>
+
+      <!-- 月份选择 -->
+      <div class="bg-dark-card rounded-xl p-4 mb-6 border-gradient">
+        <div class="flex items-center gap-4">
+          <label class="font-medium text-gray-300">
+            <i class="fa fa-calendar mr-2 text-neon-cyan"></i>选择月份：
+          </label>
+          <input type="month" id="electrical-month-picker" class="bg-dark-secondary border border-dark-border rounded-lg px-4 py-2 text-white focus:border-neon-cyan focus:outline-none focus:ring-2 focus:ring-neon-cyan/30" onchange="updateAnalysisPage('electrical')">
+        </div>
+      </div>
+
+      <!-- 工序选择 -->
+      <div class="flex gap-4 mb-6">
+        <button onclick="switchProcess('electrical', 'all')" id="electrical-tab-all" class="px-6 py-3 rounded-lg font-semibold bg-dark-card border-2 border-neon-cyan text-neon-cyan transition-all">
+          全序
+        </button>
+        <button onclick="switchProcess('electrical', 'assembly')" id="electrical-tab-assembly" class="px-6 py-3 rounded-lg font-semibold bg-dark-card border-2 border-dark-border text-gray-400 hover:border-neon-cyan transition-all">
+          装配
+        </button>
+        <button onclick="switchProcess('electrical', 'wiring')" id="electrical-tab-wiring" class="px-6 py-3 rounded-lg font-semibold bg-dark-card border-2 border-dark-border text-gray-400 hover:border-neon-cyan transition-all">
+          接线
+        </button>
+        <button onclick="switchProcess('electrical', 'cable')" id="electrical-tab-cable" class="px-6 py-3 rounded-lg font-semibold bg-dark-card border-2 border-dark-border text-gray-400 hover:border-neon-cyan transition-all">
+          线缆制作
+        </button>
+        <button onclick="switchProcess('electrical', 'electricalOther')" id="electrical-tab-electricalOther" class="px-6 py-3 rounded-lg font-semibold bg-dark-card border-2 border-dark-border text-gray-400 hover:border-neon-cyan transition-all">
+          其他
+        </button>
+      </div>
+
+      <!-- 质量指标卡 -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">检验数量</p>
+          <p class="text-3xl font-mono font-bold text-neon-cyan" id="electrical-inspect-count">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">不良数量</p>
+          <p class="text-3xl font-mono font-bold text-neon-red" id="electrical-defect-count">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">合格率</p>
+          <p class="text-3xl font-mono font-bold text-neon-green" id="electrical-pass-rate-detail">0%</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">不良率</p>
+          <p class="text-3xl font-mono font-bold text-neon-orange" id="electrical-defect-rate-detail">0%</p>
+        </div>
+      </div>
+
+      <!-- 各阶段不良发生数 -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">自主点检</p>
+          <p class="text-3xl font-mono font-bold text-neon-cyan" id="electrical-stage-self">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">完工检验</p>
+          <p class="text-3xl font-mono font-bold text-neon-purple" id="electrical-stage-finish">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">调试检验</p>
+          <p class="text-3xl font-mono font-bold text-neon-green" id="electrical-stage-debug">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">现场</p>
+          <p class="text-3xl font-mono font-bold text-neon-orange" id="electrical-stage-site">0</p>
+        </div>
+      </div>
+
+      <!-- 图表和数据表 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div class="bg-dark-card rounded-xl p-6 border-gradient">
+          <h3 class="text-xl font-display font-bold text-neon-purple mb-4">不良类型分布</h3>
+          <div class="chart-container">
+            <canvas id="electrical-defect-chart"></canvas>
+          </div>
+        </div>
+        <div class="bg-dark-card rounded-xl p-6 border-gradient">
+          <h3 class="text-xl font-display font-bold text-neon-cyan mb-4">TOP 3 不良类型</h3>
+          <div id="electrical-top-defects" class="space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- 数据表格 -->
+      <div class="bg-dark-card rounded-xl p-6 border-gradient">
+        <h3 class="text-xl font-display font-bold mb-6 text-neon-cyan">不良明细数据</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead>
+              <tr class="border-b border-dark-border">
+                <th class="py-3 px-4 text-left text-gray-400 font-medium">序号</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium">不良类型</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium">不良发生阶段</th>
+                <th class="py-3 px-4 text-right text-gray-400 font-medium">不良数量</th>
+                <th class="py-3 px-4 text-right text-gray-400 font-medium">占比</th>
+                <th class="py-3 px-4 text-right text-gray-400 font-medium">不良率</th>
+              </tr>
+            </thead>
+            <tbody id="electrical-defect-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PCB分析页面 -->
+    <div id="page-pcb" class="container mx-auto px-4 py-8 hidden">
+      <div class="mb-6">
+        <h2 class="text-3xl font-display font-bold text-neon-purple mb-2">
+          <i class="fa fa-microchip mr-3"></i>PCB生产不良数据分析
+        </h2>
+        <p class="text-gray-400">分析SMT印刷、SMT贴装、SMT回流焊、插件、波峰焊、后处理、检测返修等八道工序的质量状况</p>
+      </div>
+
+      <!-- 月份选择 -->
+      <div class="bg-dark-card rounded-xl p-4 mb-6 border-gradient">
+        <div class="flex items-center gap-4">
+          <label class="font-medium text-gray-300">
+            <i class="fa fa-calendar mr-2 text-neon-purple"></i>选择月份：
+          </label>
+          <input type="month" id="pcb-month-picker" class="bg-dark-secondary border border-dark-border rounded-lg px-4 py-2 text-white focus:border-neon-purple focus:outline-none focus:ring-2 focus:ring-neon-purple/30" onchange="updateAnalysisPage('pcb')">
+        </div>
+      </div>
+
+      <!-- 工序选择 -->
+      <div class="flex gap-4 mb-6 flex-wrap">
+        <button onclick="switchProcess('pcb', 'all')" id="pcb-tab-all" class="px-6 py-3 rounded-lg font-semibold bg-dark-card border-2 border-neon-purple text-neon-purple transition-all">
+          全序
+        </button>
+        <button onclick="switchProcess('pcb', 'smtPrint')" id="pcb-tab-smtPrint" class="px-6 py-3 rounded-lg font-semibold bg-dark-card border-2 border-dark-border text-gray-400 hover:border-neon-purple transition-all">
+          SMT（印刷）
+        </button>
+        <button onclick="switchProcess('pcb', 'smtMount')" id="pcb-tab-smtMount" class="px-6 py-3 rounded-lg font-semibold bg-dark-card border-2 border-dark-border text-gray-400 hover:border-neon-purple transition-all">
+          SMT（贴装）
+        </button>
+        <button onclick="switchProcess('pcb', 'smtReflow')" id="pcb-tab-smtReflow" class="px-6 py-3 rounded-lg font-semibold bg-dark-card border-2 border-dark-border text-gray-400 hover:border-neon-purple transition-all">
+          SMT（回流焊）
+        </button>
+        <button onclick="switchProcess('pcb', 'insert')" id="pcb-tab-insert" class="px-6 py-3 rounded-lg font-semibold bg-dark-card border-2 border-dark-border text-gray-400 hover:border-neon-purple transition-all">
+          插件工序
+        </button>
+        <button onclick="switchProcess('pcb', 'wave')" id="pcb-tab-wave" class="px-6 py-3 rounded-lg font-semibold bg-dark-card border-2 border-dark-border text-gray-400 hover:border-neon-purple transition-all">
+          波峰焊工序
+        </button>
+        <button onclick="switchProcess('pcb', 'postProcess')" id="pcb-tab-postProcess" class="px-6 py-3 rounded-lg font-semibold bg-dark-card border-2 border-dark-border text-gray-400 hover:border-neon-purple transition-all">
+          后处理工序
+        </button>
+        <button onclick="switchProcess('pcb', 'inspection')" id="pcb-tab-inspection" class="px-6 py-3 rounded-lg font-semibold bg-dark-card border-2 border-dark-border text-gray-400 hover:border-neon-purple transition-all">
+          检测返修工序
+        </button>
+        <button onclick="switchProcess('pcb', 'pcbOther')" id="pcb-tab-pcbOther" class="px-6 py-3 rounded-lg font-semibold bg-dark-card border-2 border-dark-border text-gray-400 hover:border-neon-purple transition-all">
+          其他
+        </button>
+      </div>
+
+      <!-- 质量指标卡 -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">检验数量</p>
+          <p class="text-3xl font-mono font-bold text-neon-purple" id="pcb-inspect-count">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">不良数量</p>
+          <p class="text-3xl font-mono font-bold text-neon-red" id="pcb-defect-count">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">合格率</p>
+          <p class="text-3xl font-mono font-bold text-neon-green" id="pcb-pass-rate-detail">0%</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">不良率</p>
+          <p class="text-3xl font-mono font-bold text-neon-orange" id="pcb-defect-rate-detail">0%</p>
+        </div>
+      </div>
+
+      <!-- 各阶段不良发生数 -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">自主点检</p>
+          <p class="text-3xl font-mono font-bold text-neon-cyan" id="pcb-stage-self">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">完工检验</p>
+          <p class="text-3xl font-mono font-bold text-neon-purple" id="pcb-stage-finish">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">调试检验</p>
+          <p class="text-3xl font-mono font-bold text-neon-green" id="pcb-stage-debug">0</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-gray-400 text-sm mb-2">现场</p>
+          <p class="text-3xl font-mono font-bold text-neon-orange" id="pcb-stage-site">0</p>
+        </div>
+      </div>
+
+      <!-- 图表和数据表 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div class="bg-dark-card rounded-xl p-6 border-gradient">
+          <h3 class="text-xl font-display font-bold text-neon-purple mb-4">不良类型分布</h3>
+          <div class="chart-container">
+            <canvas id="pcb-defect-chart"></canvas>
+          </div>
+        </div>
+        <div class="bg-dark-card rounded-xl p-6 border-gradient">
+          <h3 class="text-xl font-display font-bold text-neon-cyan mb-4">TOP 3 不良类型</h3>
+          <div id="pcb-top-defects" class="space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- 数据表格 -->
+      <div class="bg-dark-card rounded-xl p-6 border-gradient">
+        <h3 class="text-xl font-display font-bold mb-6 text-neon-purple">不良明细数据</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead>
+              <tr class="border-b border-dark-border">
+                <th class="py-3 px-4 text-left text-gray-400 font-medium">序号</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium">不良类型</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium">不良发生阶段</th>
+                <th class="py-3 px-4 text-right text-gray-400 font-medium">不良数量</th>
+                <th class="py-3 px-4 text-right text-gray-400 font-medium">占比</th>
+                <th class="py-3 px-4 text-right text-gray-400 font-medium">不良率</th>
+              </tr>
+            </thead>
+            <tbody id="pcb-defect-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SMT过程不良经验库页面 -->
+    <div id="page-smtExperience" class="container mx-auto px-4 py-8 hidden">
+      <div class="mb-6">
+        <h2 class="text-3xl font-display font-bold text-neon-purple mb-2">
+          <i class="fa fa-microchip mr-3"></i>SMT过程不良经验库
+        </h2>
+        <p class="text-gray-400">记录SMT生产过程中常见不良问题的分析经验与解决方案</p>
+      </div>
+
+      <div class="bg-dark-card rounded-xl p-6 mb-6 border-gradient">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <p class="text-gray-400 text-sm">支持导入Excel文件更新经验库数据</p>
+            <p class="text-gray-500 text-xs mt-1">文件格式：.xlsx / .xls，表头：工序类别、不良名称、不良表现、不良影响、产生原因、重要程度、快速改善措施、IPC-A-610验收标准</p>
+          </div>
+          <div class="flex gap-3">
+            <label for="smt-exp-file-input" class="btn-cyber cursor-pointer">
+              <i class="fa fa-upload mr-2"></i>导入经验库
+            </label>
+            <input type="file" id="smt-exp-file-input" accept=".xlsx,.xls" class="hidden">
+            <button onclick="exportExperience('smt')" class="btn-cyber bg-gradient-to-r from-neon-green to-emerald-500">
+              <i class="fa fa-download mr-2"></i>导出经验库
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-dark-card rounded-xl p-6 mb-6 border-gradient">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-gray-400 text-sm mb-2">工序筛选</label>
+            <select id="smt-exp-process-filter" onchange="filterExperience('smt')" class="w-full bg-dark-secondary border border-dark-border rounded-lg px-4 py-2 text-white focus:border-neon-purple focus:outline-none">
+              <option value="">全部工序</option>
+              <option value="smtPrint">SMT（印刷）</option>
+              <option value="smtMount">SMT（贴装）</option>
+              <option value="smtReflow">SMT（回流焊）</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-gray-400 text-sm mb-2">不良类型筛选</label>
+            <select id="smt-exp-defect-filter" onchange="filterExperience('smt')" class="w-full bg-dark-secondary border border-dark-border rounded-lg px-4 py-2 text-white focus:border-neon-purple focus:outline-none">
+              <option value="">全部不良类型</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-gray-400 text-sm mb-2">快速搜索</label>
+            <input type="text" id="smt-exp-search" onkeyup="filterExperience('smt')" placeholder="输入关键字搜索..." class="w-full bg-dark-secondary border border-dark-border rounded-lg px-4 py-2 text-white focus:border-neon-purple focus:outline-none">
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-dark-card rounded-xl p-6 border-gradient">
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead>
+              <tr class="border-b border-dark-border">
+                <th class="py-3 px-4 text-center text-gray-400 font-medium">序号</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium cursor-pointer hover:text-white" onclick="sortExperience('smt', 'process')">工序类别 ↕</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium cursor-pointer hover:text-white" onclick="sortExperience('smt', 'defectType')">不良名称 ↕</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium cursor-pointer hover:text-white" onclick="sortExperience('smt', 'phenomenon')">不良表现</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium cursor-pointer hover:text-white" onclick="sortExperience('smt', 'impact')">不良影响</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium cursor-pointer hover:text-white" onclick="sortExperience('smt', 'cause')">产生原因</th>
+                <th class="py-3 px-4 text-center text-gray-400 font-medium cursor-pointer hover:text-white" onclick="sortExperience('smt', 'level')">重要程度 ↕</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium cursor-pointer hover:text-white" onclick="sortExperience('smt', 'solution')">快速改善措施</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium">IPC-A-610验收标准</th>
+              </tr>
+            </thead>
+            <tbody id="smt-experience-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- DIP过程不良经验库页面 -->
+    <div id="page-dipExperience" class="container mx-auto px-4 py-8 hidden">
+      <div class="mb-6">
+        <h2 class="text-3xl font-display font-bold text-neon-cyan mb-2">
+          <i class="fa fa-plug mr-3"></i>DIP过程不良经验库
+        </h2>
+        <p class="text-gray-400">记录DIP（插件、波峰焊、后处理、检测返修）生产过程中常见不良问题的分析经验与解决方案</p>
+      </div>
+
+      <div class="bg-dark-card rounded-xl p-6 mb-6 border-gradient">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <p class="text-gray-400 text-sm">支持导入Excel文件更新经验库数据</p>
+            <p class="text-gray-500 text-xs mt-1">文件格式：.xlsx / .xls，表头：工序类别、不良名称、不良表现、不良影响、产生原因、重要程度、快速改善措施、IPC-A-610验收标准</p>
+          </div>
+          <div class="flex gap-3">
+            <label for="dip-exp-file-input" class="btn-cyber cursor-pointer">
+              <i class="fa fa-upload mr-2"></i>导入经验库
+            </label>
+            <input type="file" id="dip-exp-file-input" accept=".xlsx,.xls" class="hidden">
+            <button onclick="exportExperience('dip')" class="btn-cyber bg-gradient-to-r from-neon-green to-emerald-500">
+              <i class="fa fa-download mr-2"></i>导出经验库
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-dark-card rounded-xl p-6 mb-6 border-gradient">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-gray-400 text-sm mb-2">工序筛选</label>
+            <select id="dip-exp-process-filter" onchange="filterExperience('dip')" class="w-full bg-dark-secondary border border-dark-border rounded-lg px-4 py-2 text-white focus:border-neon-cyan focus:outline-none">
+              <option value="">全部工序</option>
+              <option value="insert">插件工序</option>
+              <option value="wave">波峰焊工序</option>
+              <option value="postProcess">后处理工序</option>
+              <option value="inspection">检测返修工序</option>
+              <option value="other">其他</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-gray-400 text-sm mb-2">不良类型筛选</label>
+            <select id="dip-exp-defect-filter" onchange="filterExperience('dip')" class="w-full bg-dark-secondary border border-dark-border rounded-lg px-4 py-2 text-white focus:border-neon-cyan focus:outline-none">
+              <option value="">全部不良类型</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-gray-400 text-sm mb-2">快速搜索</label>
+            <input type="text" id="dip-exp-search" onkeyup="filterExperience('dip')" placeholder="输入关键字搜索..." class="w-full bg-dark-secondary border border-dark-border rounded-lg px-4 py-2 text-white focus:border-neon-cyan focus:outline-none">
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-dark-card rounded-xl p-6 border-gradient">
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead>
+              <tr class="border-b border-dark-border">
+                <th class="py-3 px-4 text-center text-gray-400 font-medium">序号</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium cursor-pointer hover:text-white" onclick="sortExperience('dip', 'process')">工序类别 ↕</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium cursor-pointer hover:text-white" onclick="sortExperience('dip', 'defectType')">不良名称 ↕</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium cursor-pointer hover:text-white" onclick="sortExperience('dip', 'phenomenon')">不良表现</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium cursor-pointer hover:text-white" onclick="sortExperience('dip', 'impact')">不良影响</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium cursor-pointer hover:text-white" onclick="sortExperience('dip', 'cause')">产生原因</th>
+                <th class="py-3 px-4 text-center text-gray-400 font-medium cursor-pointer hover:text-white" onclick="sortExperience('dip', 'level')">重要程度 ↕</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium cursor-pointer hover:text-white" onclick="sortExperience('dip', 'solution')">快速改善措施</th>
+                <th class="py-3 px-4 text-left text-gray-400 font-medium">IPC-A-610验收标准</th>
+              </tr>
+            </thead>
+            <tbody id="dip-experience-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 数据表格页面 -->
+    <div id="page-dataTable" class="container mx-auto px-4 py-8 hidden">
+      <!-- 表格切换 -->
+      <div class="bg-dark-card rounded-2xl p-6 mb-6 border-gradient">
+        <div class="flex flex-wrap gap-4">
+          <button onclick="showDataTable('summary')" id="dataTab-summary" class="btn-cyber bg-gradient-to-r from-neon-blue to-cyan-500">
+            <i class="fa fa-bar-chart mr-2"></i>月度总产量汇总
+          </button>
+          <button onclick="showDataTable('electrical')" id="dataTab-electrical" class="btn-cyber bg-gradient-to-r from-neon-cyan to-neon-purple">
+            <i class="fa fa-bolt mr-2"></i>电气装配产线数据
+          </button>
+          <button onclick="showDataTable('pcb')" id="dataTab-pcb" class="btn-cyber bg-gradient-to-r from-neon-purple to-pink-500">
+            <i class="fa fa-microchip mr-2"></i>PCB产线数据
+          </button>
+        </div>
+      </div>
+
+      <!-- 汇总表 -->
+      <div id="table-summary" class="bg-dark-card rounded-xl p-6 border-gradient mb-6">
+        <h3 class="text-xl font-bold mb-4 text-neon-cyan">月度总产量汇总表</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead>
+              <tr class="bg-gradient-to-r from-dark-secondary to-dark-card">
+                <th class="py-3 px-4 text-center text-white font-bold border border-dark-border">月份</th>
+                <th class="py-3 px-4 text-center text-white font-bold border border-dark-border">电气装配月度总产量</th>
+                <th class="py-3 px-4 text-center text-white font-bold border border-dark-border">PCB月度总产量</th>
+              </tr>
+            </thead>
+            <tbody id="summary-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 电气装配产线数据表 -->
+      <div id="table-electrical" class="bg-dark-card rounded-xl p-6 border-gradient mb-6 hidden">
+        <h3 class="text-xl font-bold mb-4 text-neon-cyan">电气装配产线数据表</h3>
+        <div class="table-wrapper">
+          <table class="w-full" id="electrical-matrix-table" style="min-width: 2000px;">
+            <thead>
+              <tr>
+                <th class="sticky-header sticky-left-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-header-gray" rowspan="2" style="min-width: 60px;">序号</th>
+                <th class="sticky-header sticky-left-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-header-gray" rowspan="2" style="min-width: 150px;">不良类型</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">1月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">2月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">3月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">4月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">5月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">6月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">7月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">8月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">9月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">10月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">11月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">12月</th>
+              </tr>
+              <tr>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+              </tr>
+            </thead>
+            <tbody id="electrical-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PCB产线数据表 -->
+      <div id="table-pcb" class="bg-dark-card rounded-xl p-6 border-gradient hidden">
+        <h3 class="text-xl font-bold mb-4 text-neon-purple">PCB产线数据表</h3>
+        <div class="table-wrapper">
+          <table class="w-full" id="pcb-matrix-table" style="min-width: 2000px;">
+            <thead>
+              <tr>
+                <th class="sticky-header sticky-left-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-header-gray" rowspan="2" style="min-width: 60px;">序号</th>
+                <th class="sticky-header sticky-left-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-header-gray" rowspan="2" style="min-width: 150px;">不良类型</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">1月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">2月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">3月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">4月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">5月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">6月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">7月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">8月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">9月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">10月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">11月</th>
+                <th class="sticky-header py-3 px-3 text-center text-white font-bold border border-dark-border bg-month" colspan="4">12月</th>
+              </tr>
+              <tr>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">自主点检</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">完工检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">调试检验</th>
+                <th class="sticky-header py-2 px-3 text-center text-white font-bold border border-dark-border bg-stage">现场</th>
+              </tr>
+            </thead>
+            <tbody id="pcb-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 数据统计 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-dark-card rounded-xl p-6 border-gradient">
+          <h4 class="text-lg font-semibold mb-4 text-gray-300">电气装配产线统计</h4>
+          <div class="space-y-3">
+            <div class="flex justify-between">
+              <span class="text-gray-400">数据记录数</span>
+              <span class="text-neon-cyan font-bold" id="electrical-count">0</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-400">涉及月份</span>
+              <span class="text-neon-cyan font-bold" id="electrical-months">0</span>
+            </div>
+          </div>
+        </div>
+        <div class="bg-dark-card rounded-xl p-6 border-gradient">
+          <h4 class="text-lg font-semibold mb-4 text-gray-300">PCB产线统计</h4>
+          <div class="space-y-3">
+            <div class="flex justify-between">
+              <span class="text-gray-400">数据记录数</span>
+              <span class="text-neon-purple font-bold" id="pcb-count">0</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-400">涉及月份</span>
+              <span class="text-neon-purple font-bold" id="pcb-months">0</span>
+            </div>
+          </div>
+        </div>
+        <div class="bg-dark-card rounded-xl p-6 border-gradient">
+          <h4 class="text-lg font-semibold mb-4 text-gray-300">合计统计</h4>
+          <div class="space-y-3">
+            <div class="flex justify-between">
+              <span class="text-gray-400">总记录数</span>
+              <span class="text-neon-green font-bold" id="total-count">0</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-400">不良总数</span>
+              <span class="text-neon-green font-bold" id="total-defects-summary">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== 登录验证 =====
+    const AUTH_USER = 'admin';
+    // 密码哈希（SHA-256），不在源码中暴露明文密码
+    const AUTH_PASS_HASH = 'dda60994eca8833e54ca9e0c998c73b6428c5fa30bc6794b2581bcba5e1dc6ac';
+    const AUTH_KEY = 'qams_logged_in';
+
+    // 检查登录状态
+    function isLoggedIn() {
+      try {
+        const data = JSON.parse(sessionStorage.getItem(AUTH_KEY) || '{}');
+        return data.user === AUTH_USER && data.ts > Date.now() - 43200000; // 12h过期
+      } catch (e) { return false; }
+    }
+
+    // SHA-256 哈希（不依赖外部库）
+    async function sha256(message) {
+      const msgBuffer = new TextEncoder().encode(message);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    // 执行登录
+    async function doLogin() {
+      const user = document.getElementById('loginUser').value.trim();
+      const pass = document.getElementById('loginPass').value;
+      const errEl = document.getElementById('loginError');
+
+      if (!user || !pass) {
+        errEl.textContent = '请输入账号和密码';
+        return;
+      }
+
+      const passHash = await sha256(pass);
+      if (user !== AUTH_USER || passHash !== AUTH_PASS_HASH) {
+        errEl.textContent = '账号或密码错误，请重试';
+        document.getElementById('loginPass').value = '';
+        document.getElementById('loginPass').style.borderColor = '#ef4444';
+        return;
+      }
+
+      sessionStorage.setItem(AUTH_KEY, JSON.stringify({ user: AUTH_USER, ts: Date.now() }));
+      document.getElementById('loginOverlay').style.display = 'none';
+    }
+
+    // 当前年份（用于Excel导入数据年份推断）
+    const CURRENT_YEAR = String(new Date().getFullYear());
+
+    // 图表颜色配置
+    const CHART_COLORS = [
+      '#00d4ff', '#a855f7', '#22c55e', '#f59e0b', '#ef4444',
+      '#ec4899', '#3b82f6', '#10b981', '#eab308', '#f97316',
+      '#8b5cf6', '#06b6d4', '#14b8a6', '#f43f5e', '#6366f1'
+    ];
+
+    // 数据存储（从localStorage加载持久化数据）
+    const allData = loadData();
+    
+    // 原始表格数据存储（直接从Excel提取，用于数据表格页面显示）
+    const rawTableData = {
+      monthlySummary: [],  // 月度总产量汇总：[{month, electrical, pcb}, ...]
+      electrical: [],      // 电气装配产线：[{index, defectType, data: [48个数值]}, ...]
+      pcb: []             // PCB产线：同上
+    };
+
+    // 密码框回车触发登录 + 页面级门禁 + 应用初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      const passInput = document.getElementById('loginPass');
+      if (passInput) {
+        passInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') doLogin();
+        });
+      }
+
+      // 页面门禁
+      if (isLoggedIn()) {
+        document.getElementById('loginOverlay').style.display = 'none';
+      }
+
+      // ===== 应用初始化 =====
+      updateDashboard();
+      updateSaveTime();
+      // 检查代理状态（有缓存时自动拉取）
+      checkProxyStatus();
+      // 检查是否有数据，启用导出按钮
+      if (allData.electrical.length > 0 || allData.pcb.length > 0) {
+        document.getElementById('exportBtn').disabled = false;
+      }
+      // 初始化数据表格
+      updateDataTables();
+    });
+
+    // 显示指定的数据表
+    function showDataTable(tableType) {
+      document.querySelectorAll('[id^="table-"]').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('[id^="dataTab-"]').forEach(el => {
+        el.classList.remove('ring-2', 'ring-white');
+      });
+      
+      const tableEl = document.getElementById(`table-${tableType}`);
+      const tabEl = document.getElementById(`dataTab-${tableType}`);
+      if (tableEl) tableEl.classList.remove('hidden');
+      if (tabEl) tabEl.classList.add('ring-2', 'ring-white');
+    }
+
+    // 更新数据表格
+    function updateDataTables() {
+      updateSummaryTable();
+      updateElectricalTable();
+      updatePcbTable();
+      updateDataStats();
+    }
+
+    // 更新汇总表（直接使用rawTableData）
+    function updateSummaryTable() {
+      const tbody = document.getElementById('summary-table-body');
+      let html = '';
+      rawTableData.monthlySummary.forEach(row => {
+        if (row.isTotal) {
+          // 合计行，特殊样式
+          html += `<tr class="bg-dark-secondary/60 font-bold border-t-2 border-neon-cyan/40">
+            <td class="py-3 px-4 text-center border border-dark-border text-neon-cyan font-bold">${row.month}</td>
+            <td class="py-3 px-4 text-center border border-dark-border text-neon-cyan font-mono font-bold">${row.electrical}</td>
+            <td class="py-3 px-4 text-center border border-dark-border text-neon-purple font-mono font-bold">${row.pcb}</td>
+          </tr>`;
+        } else {
+          html += `<tr class="hover:bg-dark-secondary/50">
+            <td class="py-3 px-4 text-center border border-dark-border text-gray-300">${row.month}</td>
+            <td class="py-3 px-4 text-center border border-dark-border text-neon-cyan font-mono">${row.electrical || 0}</td>
+            <td class="py-3 px-4 text-center border border-dark-border text-neon-purple font-mono">${row.pcb || 0}</td>
+          </tr>`;
+        }
+      });
+      if (!html) html = '<tr><td colspan="3" class="py-4 text-center text-gray-500">暂无数据，请导入Excel文件</td></tr>';
+      tbody.innerHTML = html;
+    }
+
+    // 更新电气装配产线数据表（直接使用rawTableData）
+    function updateElectricalTable() {
+      const tbody = document.getElementById('electrical-table-body');
+      let html = '';
+      rawTableData.electrical.forEach((row, idx) => {
+        const rowClass = idx % 2 === 0 ? 'table-row-even' : 'table-row-odd';
+        let rowHtml = `<tr class="${rowClass} hover:bg-dark-secondary/70 transition-colors">
+          <td class="py-2 px-3 text-center border border-dark-border text-gray-400 font-mono sticky-left bg-dark-card" style="min-width:60px;">${row.index || idx+1}</td>
+          <td class="py-2 px-3 text-left border border-dark-border text-gray-300 sticky-left bg-dark-card" style="min-width:200px;">${row.defectType}</td>`;
+        // 48个数据值：12月 x 4阶段
+        row.data.forEach(val => {
+          rowHtml += `<td class="py-2 px-3 text-center border border-dark-border font-mono data-cell">${val || ''}</td>`;
+        });
+        rowHtml += '</tr>';
+        html += rowHtml;
+      });
+      if (!html) html = '<tr><td colspan="50" class="py-4 text-center text-gray-500">暂无数据，请导入Excel文件</td></tr>';
+      tbody.innerHTML = html;
+    }
+
+    // 更新PCB产线数据表（直接使用rawTableData）
+    function updatePcbTable() {
+      const tbody = document.getElementById('pcb-table-body');
+      let html = '';
+      rawTableData.pcb.forEach((row, idx) => {
+        const rowClass = idx % 2 === 0 ? 'table-row-even' : 'table-row-odd';
+        let rowHtml = `<tr class="${rowClass} hover:bg-dark-secondary/70 transition-colors">
+          <td class="py-2 px-3 text-center border border-dark-border text-gray-400 font-mono sticky-left bg-dark-card" style="min-width:60px;">${row.index || idx+1}</td>
+          <td class="py-2 px-3 text-left border border-dark-border text-gray-300 sticky-left bg-dark-card" style="min-width:200px;">${row.defectType}</td>`;
+        row.data.forEach(val => {
+          rowHtml += `<td class="py-2 px-3 text-center border border-dark-border font-mono data-cell">${val || ''}</td>`;
+        });
+        rowHtml += '</tr>';
+        html += rowHtml;
+      });
+      if (!html) html = '<tr><td colspan="50" class="py-4 text-center text-gray-500">暂无数据，请导入Excel文件</td></tr>';
+      tbody.innerHTML = html;
+    }
+
+    // 格式化月份显示
+    function formatMonth(monthKey) {
+      if (!monthKey) return null;
+      const match = monthKey.match(/(\d{4})-(\d{2})/);
+      if (match) {
+        return parseInt(match[2]) + '月';
+      }
+      return monthKey;
+    }
+
+    // 更新数据统计
+    function updateDataStats() {
+      // 电气装配产线统计
+      document.getElementById('electrical-count').textContent = allData.electrical.length;
+      const electricalMonths = new Set(allData.electrical.map(d => d.month)).size;
+      document.getElementById('electrical-months').textContent = electricalMonths;
+      
+      // PCB产线统计
+      document.getElementById('pcb-count').textContent = allData.pcb.length;
+      const pcbMonths = new Set(allData.pcb.map(d => d.month)).size;
+      document.getElementById('pcb-months').textContent = pcbMonths;
+      
+      // 合计统计
+      document.getElementById('total-count').textContent = allData.electrical.length + allData.pcb.length;
+      const totalDefects = allData.electrical.reduce((sum, d) => sum + (d.quantity || 0), 0) + 
+                          allData.pcb.reduce((sum, d) => sum + (d.quantity || 0), 0);
+      document.getElementById('total-defects-summary').textContent = totalDefects;
+    }
+
+    // 经验库数据（使用 let 因为导入功能会修改这些数组）
+    let smtExperienceData = [
+      { process: 'smtPrint', processName: '焊膏印刷工序', defectType: '少锡/漏印', phenomenon: '焊盘锡膏量不足或完全无印刷', impact: '虚焊、开路、电气连接失效', cause: '钢网孔堵塞、钢网与PCB贴合不良、锡膏粘度异常、印刷压力不足、钢网开孔过小、锡膏量不足', solution: '清理钢网开孔，调整钢网贴合度；校准印刷压力，更换合格锡膏并充分搅拌', level: '高', standard: '焊膏覆盖焊盘面积≥90%，厚度符合设计要求±10%，无漏印，无明显缺料区域' },
+      { process: 'smtPrint', processName: '焊膏印刷工序', defectType: '多锡/塌陷', phenomenon: '锡膏量过多或印刷后形状坍塌', impact: '桥连、短路、焊点异常', cause: '钢网开孔过大/过厚、印刷压力过大、锡膏粘度偏低、PCB焊盘污染', solution: '更换适配钢网，降低印刷压力；选用粘度合格锡膏，清洁PCB焊盘后再印刷', level: '中', standard: '焊膏不溢出台盘边缘，无坍塌变形，厚度不超过焊盘高度1.2倍，无桥接隐患' },
+      { process: 'smtPrint', processName: '焊膏印刷工序', defectType: '连锡/桥连', phenomenon: '相邻焊盘间锡膏相互连接', impact: '直接造成电气短路', cause: '钢网开孔间距过小、锡膏量过多、印刷偏移、PCB焊盘间距设计问题', solution: '调整钢网开孔间距，减少锡膏用量；校准印刷对位，排查PCB焊盘设计问题', level: '高', standard: '相邻非共接焊盘间无焊膏桥接，间距符合设计要求，无短路隐患' },
+      { process: 'smtPrint', processName: '焊膏印刷工序', defectType: '偏移/拉尖', phenomenon: '锡膏偏离焊盘、边缘出现尖状突起', impact: '贴装偏移、焊接不良', cause: '印刷机对位偏差、钢网定位不准、锡膏粘性不足、刮刀角度异常', solution: '校准印刷机与钢网定位，调整刮刀角度；更换粘性合格的锡膏', level: '中', standard: '焊膏偏移量≤焊盘宽度的1/3，不超出焊盘边缘，无明显拉尖，不影响贴装与焊接' },
+      { process: 'smtPrint', processName: '焊膏印刷工序', defectType: '污染/混料', phenomenon: '锡膏受污染或不同型号锡膏混用', impact: '润湿不良、焊接可靠性下降', cause: '锡膏开封后未密封保存、作业环境粉尘污染、锡膏型号混用、刮刀/钢网未清洁', solution: '更换污染/混用锡膏，密封保存未用完锡膏；清洁刮刀、钢网，改善作业环境', level: '低', standard: '锡膏无杂质、无污染，型号统一，无混用现象，可焊性良好，润湿面积≥90%' },
+      { process: 'smtMount', processName: '元件贴装工序', defectType: '偏位/移位', phenomenon: '元件贴装偏离焊盘中心', impact: '虚焊、短路、开路', cause: '贴片吸嘴磨损、贴装精度校准不当、MARK点识别异常、元件供料偏移', solution: '更换磨损吸嘴，校准贴装精度；重新识别MARK点，调整供料器位置', level: '高', standard: '0402及以下元件偏移≤0.15mm，0603及以上元件偏移≤0.2mm，引脚不超出焊盘边缘' },
+      { process: 'smtMount', processName: '元件贴装工序', defectType: '缺件/漏贴', phenomenon: '指定位置无元件贴装', impact: '产品功能缺失、开路', cause: '供料器卡料、吸嘴取料失败、贴片机程序漏设元件、人工补料遗漏', solution: '清理供料器卡料，检查吸嘴取料；核对贴片机程序，加强人工补料复检', level: '高', standard: 'PCB所有指定位置均按BOM要求贴装对应元器件，无缺件、漏贴现象' },
+      { process: 'smtMount', processName: '元件贴装工序', defectType: '错件/反贴', phenomenon: '元件型号错误或极性/方向装反', impact: '功能异常、电路损坏', cause: '供料器装错元件、贴片机程序参数错误、元件极性识别失效、人工换料失误', solution: '更换正确元件，校准贴片机程序与极性识别；换料后双人核对确认', level: '高', standard: '元器件型号、规格与BOM一致，极性/方向符合设计要求，无错件、反贴现象' },
+      { process: 'smtMount', processName: '元件贴装工序', defectType: '翻面/侧立/翘脚', phenomenon: '元件翻转、竖立贴装', impact: '严重焊接不良、产品失效', cause: '吸嘴负压不足、元件外形不规则、贴装高度设置不当、供料器振动过大', solution: '调整吸嘴负压与贴装高度；选用适配吸嘴，检查供料器振动参数', level: '中', standard: '元件贴装平整，无翻转、侧立现象，本体与PCB板面贴合紧密，贴装牢固' },
+      { process: 'smtMount', processName: '元件贴装工序', defectType: '元件破损', phenomenon: '元件本体裂纹、缺角、损伤', impact: '电气性能失效、机械强度不足', cause: '吸嘴压力过大、元件本身脆弱、供料器运行异常、取放过程碰撞', solution: '降低贴装压力，改善元件包装；检查供料器运行状态，优化取放路径', level: '中', standard: '元器件本体无刻痕、压伤、裂纹、缺角，电气性能正常，机械强度达标' },
+      { process: 'smtReflow', processName: '回流焊接工序', defectType: '立碑/墓碑效应', phenomenon: '片式元件一端翘起，呈墓碑状', impact: '开路、电气连接断开', cause: '元件两端焊膏量不均、回流升温速率过快、焊盘大小不对称、元件受力不均', solution: '调整焊膏印刷量保证两端均匀；降低升温速率，优化焊盘设计', level: '高', standard: '片式元件两端均贴紧焊盘，无翘起、立碑现象，焊接牢固，导通良好' },
+      { process: 'smtReflow', processName: '回流焊接工序', defectType: '虚焊/冷焊', phenomenon: '焊点外观正常但未充分熔合', impact: '接触不良、间歇性失效', cause: '回流峰值温度不足、保温时间不够、焊膏未充分回流、焊盘/元件可焊性差', solution: '调整回流曲线，提高峰值温度与保温时间；使用新鲜焊膏，检查焊盘可焊性', level: '高', standard: '焊点熔合充分，外观光亮，元器件固定牢固，轻拨无松动，润湿面积≥90%' },
+      { process: 'smtReflow', processName: '回流焊接工序', defectType: '桥连/短路', phenomenon: '相邻焊点焊料相互连接', impact: '电气短路、烧毁元器件', cause: '焊膏量过多、印刷连锡、贴装偏移、回流升温过快导致焊料流淌', solution: '减少焊膏量，优化钢网开孔；校准贴装精度，调整回流升温速率', level: '高', standard: '相邻非共接引脚无连锡、桥连，跨越非导通区域符合IPC-A-610E 5.2.6.2要求' },
+      { process: 'smtReflow', processName: '回流焊接工序', defectType: '锡珠', phenomenon: '焊盘外残留细小锡粒', impact: '潜在短路风险、绝缘下降', cause: '锡膏吸潮、预热速率过快、锡膏量过多、PCB焊盘周围有残留锡膏', solution: '烘烤除湿锡膏，改善预热曲线；减少锡膏用量，清洁PCB板面', level: '中', standard: 'PCB表面无直径>0.3mm锡珠，每600mm²锡珠数量≤3个，无导电残留物' },
+      { process: 'smtReflow', processName: '回流焊接工序', defectType: '空洞/气泡', phenomenon: '焊点内部存在气孔（BGA/QFN明显）', impact: '降低散热与机械可靠性', cause: '锡膏吸潮、PCB/元件未烘烤、回流曲线不合理、焊膏中混入空气', solution: '烘烤PCB/元件与锡膏，优化回流曲线；锡膏充分搅拌，避免混入空气', level: '中', standard: 'BGA/QFN焊点空洞面积≤15%，其他焊点无明显空洞，不影响散热与机械强度' },
+      { process: 'smtReflow', processName: '回流焊接工序', defectType: '拒焊/润湿不良', phenomenon: '焊料无法良好附着焊盘', impact: '虚焊、连接强度不足', cause: '焊盘氧化、锡膏过期/氧化、焊盘污染、回流温度不足', solution: '烘烤氧化PCB，使用新鲜锡膏；清洁焊盘，提高回流温度', level: '高', standard: '焊锡均匀附着焊盘与引脚，润湿面积≥90%，无明显不润湿、拒焊区域，焊点饱满' },
+      { process: 'smtReflow', processName: '回流焊接工序', defectType: '焊点裂纹', phenomenon: '冷却或应力作用下焊点开裂', impact: '长期使用易失效、断路', cause: '回流冷却速率过快、PCB热膨胀系数不匹配、机械应力、焊点厚度不足', solution: '降低冷却速率，选用匹配的PCB材质；优化焊点设计，避免机械应力', level: '高', standard: '焊点无明显裂纹，无应力开裂现象，焊点饱满，机械强度与导通性达标' }
+    ];
+
+    let dipExperienceData = [
+      { process: 'insert', processName: '插件工序', defectType: '引脚成型不良', phenomenon: '元件引脚弯曲角度、长度不符合要求', impact: '无法正确插入PCB孔位，导致虚焊或插装歪斜', cause: '成型模具调试不当、成型轮磨损、元件引脚材质过硬、来料异常', solution: '调整成型模具参数，更换磨损模具；增加来料检验，拒收不合格元件', level: '中', standard: '引脚成型角度偏差≤5°，长度符合PCB设计要求，无扭曲、折痕' },
+      { process: 'insert', processName: '插件工序', defectType: '引脚氧化', phenomenon: '元件引脚表面发黑、发灰、无光泽', impact: '可焊性下降，导致虚焊、开路', cause: '元件储存不当、库存过期、环境潮湿、引脚镀层质量差', solution: '更换氧化元件，改善储存环境；对可疑元件进行可焊性测试后再使用', level: '高', standard: '引脚表面光亮，镀层完整，无氧化发黑现象，可焊性测试达标' },
+      { process: 'insert', processName: '插件工序', defectType: '元件本体破损', phenomenon: '元件外壳裂纹、破损、变形', impact: '产品外观不良，可能影响电气性能', cause: '插件时碰撞、元件本身脆弱、吸取位置不当、料件盒设计不合理', solution: '优化插件手法，采用防碰撞吸取方式；改善料件盒防护设计', level: '低', standard: '元件本体完整无裂纹、破损，尺寸符合设计要求，功能正常' },
+      { process: 'insert', processName: '插件工序', defectType: '物料混料', phenomenon: '不同规格、型号的元件混合在一起', impact: '错件风险，可能导致功能异常或损坏', cause: '物料管理混乱、标签错误、换料未清仓、存储区域划分不清', solution: '严格执行物料管理规范，换料前清仓；清晰标识存储区域，定期盘点', level: '高', standard: '物料按规格型号分区存放，标签清晰，无混料现象，可追溯' },
+      { process: 'insert', processName: '插件工序', defectType: '插件偏位/引脚歪斜', phenomenon: '元件插入位置偏离焊盘或引脚歪斜', impact: '虚焊、开路、焊接不良', cause: 'PCB孔位偏移、治具定位不准、元件本体形状不规则、插件高度不当', solution: '检查PCB孔位精度，校准治具定位；调整插件高度，更换不规则元件', level: '高', standard: '元件中心对准焊盘，引脚垂直插入PCB，无歪斜、偏位现象' },
+      { process: 'insert', processName: '插件工序', defectType: '缺件/漏插', phenomenon: '指定位置未插装元件', impact: '产品功能缺失、开路', cause: '插件程序漏设、作业员遗漏、供料器空料未发现、治具设计缺陷', solution: '核对插件程序，增加复检工序；使用空料检测装置，排查治具问题', level: '高', standard: 'PCB所有指定位置均按BOM要求插装对应元器件，无缺件、漏插现象' },
+      { process: 'insert', processName: '插件工序', defectType: '错件/极性反', phenomenon: '元件型号错误或极性方向装反', impact: '功能异常、可能损坏产品', cause: '物料拿错、极性标识不清、治具极性符号错误、作业员疏忽', solution: '换料时双人核对，加强极性标识；检查并更正治具极性符号', level: '高', standard: '元器件型号、规格与BOM一致，极性方向符合设计要求，无错件、反插现象' },
+      { process: 'insert', processName: '插件工序', defectType: '元件浮高/高翘', phenomenon: '元件贴装后明显翘起脱离PCB表面', impact: '焊接不牢、机械强度不足', cause: '元件引脚过长、PCB孔径过大、插件高度设置不当、焊锡不足', solution: '控制引脚长度，选用合适孔径的PCB；调整插件高度，增加焊锡量', level: '中', standard: '元件底部紧贴PCB表面，浮高≤0.5mm，无明显翘起现象' },
+      { process: 'insert', processName: '插件工序', defectType: '引脚过长/过短', phenomenon: '元件引脚伸出PCB过长或过短', impact: '引脚过长可能短路，过短可能虚焊', cause: '来料引脚长度不一致、治具深度不当、PCB板厚差异', solution: '来料检验控制引脚长度范围；调整治具深度以匹配不同板厚', level: '中', standard: '引脚伸出PCB高度：0.5-3mm，具体依设计要求，无过长、过短现象' },
+      { process: 'insert', processName: '插件工序', defectType: 'PCB孔堵塞', phenomenon: 'PCB金属化孔被异物堵塞或未贯穿', impact: '无法插件或插装后电气连接不良', cause: 'PCB来料不良、波峰焊残留锡渣、储存污染、钻孔质量差', solution: '插件前检查PCB孔通畅性，清洁波峰焊残留；拒收来料不良PCB', level: '高', standard: 'PCB所有金属化孔通畅，无堵塞，孔壁完整，电气连接可靠' },
+      { process: 'wave', processName: '波峰焊工序', defectType: '虚焊/冷焊', phenomenon: '焊点表面正常但未充分熔合', impact: '接触不良、间歇性失效', cause: '预热温度不足、波峰温度过低、接触时间太短、焊锡氧化', solution: '提高预热温度和波峰温度，增加接触时间；使用新鲜焊锡', level: '高', standard: '焊点充分熔合，外观光亮饱满，无虚焊、冷焊现象，导通良好' },
+      { process: 'wave', processName: '波峰焊工序', defectType: '连锡/桥连', phenomenon: '相邻焊点被焊锡连接', impact: '电气短路', cause: '焊锡量过多、PCB焊盘间距过小、波峰高度不当、助焊剂不足', solution: '减少焊锡量，优化PCB设计；调整波峰高度，增加助焊剂涂覆', level: '高', standard: '相邻非共接焊点无连锡、桥连现象，间距符合设计要求' },
+      { process: 'wave', processName: '波峰焊工序', defectType: '焊点锡尖', phenomenon: '焊点表面形成尖锐的锡刺', impact: '绝缘距离不足，可能导致放电', cause: '波峰温度过高、接触时间过长、焊锡中锡含量过高', solution: '降低波峰温度和接触时间，调整焊锡成分比例', level: '中', standard: '焊点表面平滑，无明显锡尖、锡刺，高度≤0.5mm或依设计要求' },
+      { process: 'wave', processName: '波峰焊工序', defectType: '锡珠/锡渣残留', phenomenon: 'PCB表面残留细小锡珠或锡渣', impact: '绝缘性能下降，可能造成短路', cause: '波峰冲击过大、预热不足、焊锡氧化、PCB清洁度不足', solution: '降低波峰高度，提高预热温度；及时清理焊锡氧化渣，清洁PCB', level: '中', standard: 'PCB表面无直径>0.3mm锡珠，每600mm²锡珠数量≤3个，无明显锡渣残留' },
+      { process: 'wave', processName: '波峰焊工序', defectType: '焊点针孔/吹孔', phenomenon: '焊点表面出现针孔或气泡孔洞', impact: '降低焊点机械强度和可靠性', cause: '焊锡含气体、预热不足导致水分蒸发、PCB潮湿、元件潮湿', solution: '使用脱气处理后的焊锡，充分预热PCB和元件；进行来料烘烤除湿', level: '中', standard: '焊点无明显针孔、吹孔，内部无大气泡，可靠性测试达标' },
+      { process: 'wave', processName: '波峰焊工序', defectType: '润湿不良', phenomenon: '焊锡无法良好附着金属表面', impact: '虚焊、开路', cause: '焊盘/引脚氧化、助焊剂活性不足、波峰温度不足、焊锡氧化', solution: '清洁氧化焊盘和引脚，提高波峰温度；使用活性更强的助焊剂，更换氧化焊锡', level: '高', standard: '焊锡充分润湿焊盘和引脚，润湿角度≤30°，无拒焊现象' },
+      { process: 'wave', processName: '波峰焊工序', defectType: 'PCB焦黄/分层', phenomenon: 'PCB板面变色发黄或出现层间分离', impact: 'PCB损坏，可靠性严重下降', cause: '波峰温度过高、接触时间过长、PCB材质不耐温、热冲击', solution: '降低波峰温度，减少接触时间；选用耐高温PCB，改善预热曲线', level: '高', standard: 'PCB无变色、焦黄现象，无分层、起泡，材质完好' },
+      { process: 'postProcess', processName: '后处理工序', defectType: '剪脚不良', phenomenon: '元器件引脚剪切后长度不一或变形', impact: '影响后续装配或外观不良', cause: '剪脚治具磨损、剪切位置不当、元件引脚弯曲', solution: '调整剪脚位置，更换磨损治具；整形后再剪切', level: '低', standard: '引脚剪切长度符合设计要求，偏差≤0.5mm，切口平整无毛刺' },
+      { process: 'postProcess', processName: '后处理工序', defectType: '洗板不良', phenomenon: 'PCB板面残留助焊剂、锡渣等污染物', impact: '绝缘性能下降，外观不良，可能腐蚀', cause: '清洗剂不当、清洗参数不当、污染物过多、设备故障', solution: '选用合适清洗剂，调整清洗参数；维护清洗设备', level: '中', standard: 'PCB板面洁净，无助焊剂、锡渣残留，绝缘电阻≥100MΩ' },
+      { process: 'postProcess', processName: '后处理工序', defectType: '板面不洁/沾异物', phenomenon: 'PCB表面有异物、灰尘、油污等污染', impact: '绝缘下降、外观不良、可能引起腐蚀', cause: '作业环境不洁净、人为污染、前工序残留、设备清洁不足', solution: '改善作业环境，加强5S管理；清洁污染区域，排查污染源头', level: '低', standard: 'PCB表面洁净，无异物、灰尘、油污，可焊性不受影响' },
+      { process: 'inspection', processName: '检测与返修工序', defectType: '漏检/误判', phenomenon: 'AOI/X-Ray/人工未发现不良或错判', impact: '不良品流出、品质隐患', cause: 'AOI/X-Ray参数设置不当、检测人员操作不熟练、不良特征不明显、检测盲区', solution: '校准AOI/X-Ray参数，加强检测人员培训；增加人工复检，排查检测盲区', level: '高', standard: '检测准确率≥99.5%，无漏检、误判，不良品可精准识别，无品质隐患流出' },
+      { process: 'inspection', processName: '检测与返修工序', defectType: '返修损伤', phenomenon: '返修加热不当导致PCB分层、焊盘脱落', impact: 'PCB/元件报废、可靠性下降', cause: '返修烙铁温度过高、加热时间过长、热风枪风速/温度不当、操作手法不规范', solution: '调整烙铁/热风枪温度与时间，规范操作手法；选用合适的返修工具', level: '高', standard: '返修后无PCB分层、焊盘脱落，无元件损坏，返修处可靠性达标' },
+      { process: 'inspection', processName: '检测与返修工序', defectType: '二次污染', phenomenon: '返修残留助焊剂、锡渣等杂质', impact: '绝缘性能下降、腐蚀风险', cause: '返修后未清洁、助焊剂残留过多、工具不洁、作业环境不洁净', solution: '返修后专用清洁剂清洁，彻底清理锡渣；改善作业环境，保持工具清洁', level: '中', standard: '返修后PCB表面洁净，无助焊剂、锡渣等残留杂质，绝缘性能达标，无腐蚀隐患' },
+      { process: 'pcbOther', processName: '其他', defectType: '原因不明', phenomenon: '无法确定具体原因的不良', cause: '复合因素、突发异常、记录不完整', solution: '深入分析，补充信息，加强经验交流', level: '中', standard: '待分析记录，持续跟踪改善' }
+    ];
+    
+    let currentPage = 'dashboard';
+    let currentProcess = {
+      electrical: 'all',  // 默认选中"全序"
+      pcb: 'all'          // 默认选中"全序"
+    };
+    
+    // 工序配置
+    const processConfig = {
+      electrical: {
+        assembly: { name: '装配', defects: ['部件破损（人为损坏/部品不良）', '部件破损\n（人为损坏/部品不良）', '部件型号错误', '标签粘贴不良', '安装反', '短接片安装错误', '装配错误', '安装位置错误', '安装松动弯曲倾斜', '安装松动・弯曲・倾斜', '安装松动·弯曲·倾斜', '部品漏安装', '标签粘贴等不良', '螺钉紧固不良', '表面漆刮伤'] },
+        wiring: { name: '接线', defects: ['接线错误', '端子错误', '压接不良', '线色错误', '误接线', '回路区分不良', '接线紧固不良', '爬电绝缘距离', '爬电・绝缘距离', '爬电·绝缘距离', '漏接线', '多余接线', '检查标识遗漏'] },
+        cable: { name: '线缆制作', defects: ['端子孔位插错', '线号错误', '端子使用错误'] },
+        electricalOther: { name: '其他', defects: ['规定外的材料使用', '清扫不良', '外观'] }
+      },
+      pcb: {
+        smtPrint: { name: 'SMT（印刷）', defects: ['少锡/漏印', '多锡/塌陷', 'S连锡/桥连', '连锡/桥连', '偏移/拉尖', '污染/混料'] },
+        smtMount: { name: 'SMT（贴装）', defects: ['偏位/移位', '缺件/漏贴', '错件/反贴', '翻面/侧立/翘脚', '元件破损'] },
+        smtReflow: { name: 'SMT（回流焊）', defects: ['立碑/墓碑效应', 'S虚焊/冷焊', '虚焊/冷焊', '桥连/短路', '锡珠', '空洞/气泡', '拒焊/润湿不良', '焊点裂纹'] },
+        insert: { name: '插件工序', defects: ['引脚成型不良', '引脚氧化', '元件本体破损', '物料混料', '插件偏位/引脚歪斜', '缺件/漏插', '错件/极性反', '元件浮高/高翘', '引脚过长/过短', 'PCB孔堵塞'] },
+        wave: { name: '波峰焊工序', defects: ['P虚焊/冷焊', 'P连锡/桥连', '焊点锡尖', '焊点/锡尖', '锡珠/锡渣残留', '焊点针孔/吹孔', '润湿不良', 'PCB焦黄/分层'] },
+        postProcess: { name: '后处理工序', defects: ['剪脚不良', '洗板不良', '板面不洁/沾异物'] },
+        inspection: { name: '检测返修工序', defects: ['漏检/误判', '返修损伤', '二次污染'] },
+        pcbOther: { name: '其他', defects: ['漏焊', '原因不明'] }
+      }
+    };
+
+    // 工序名称映射
+    const processNameMap = {
+      'assembly': '装配', 'wiring': '接线', 'cable': '线缆制作', 'electricalOther': '其他',
+      'smtPrint': 'SMT（印刷）', 'smtMount': 'SMT（贴装）', 'smtReflow': 'SMT（回流焊）',
+      'insert': '插件工序', 'wave': '波峰焊工序', 'postProcess': '后处理工序', 
+      'inspection': '检测返修工序', 'pcbOther': '其他'
+    };
+
+    const processNameReverseMap = {
+      '装配': 'assembly', '接线': 'wiring', '线缆制作': 'cable', '其他': 'other',
+      'SMT（印刷）': 'smtPrint', 'SMT（贴装）': 'smtMount', 'SMT（回流焊）': 'smtReflow',
+      '插件工序': 'insert', '波峰焊工序': 'wave', '后处理工序': 'postProcess', '检测返修工序': 'inspection'
+    };
+
+    // Chart.js 全局配置
+    Chart.defaults.color = '#a0aec0';
+    Chart.defaults.borderColor = '#2a3142';
+
+    let electricalChart = null;
+    let pcbChart = null;
+
+    // 排序状态
+    const expSortState = {
+      smt: { field: '', asc: true },
+      dip: { field: '', asc: true }
+    };
+
+    // 初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      const now = new Date();
+      document.getElementById('currentDate').textContent = now.toLocaleDateString('zh-CN');
+      const defaultMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+      document.getElementById('monthPicker').value = defaultMonth;
+      document.getElementById('electrical-month-picker').value = defaultMonth;
+      document.getElementById('pcb-month-picker').value = defaultMonth;
+
+      setupFileInput();
+      updateDefectFilterOptions('smt');
+      updateDefectFilterOptions('dip');
+      filterExperience('smt');
+      filterExperience('dip');
+
+      // ===== 应用初始化 =====
+      // 1. 优先加载本地缓存（秒开，任何电脑都能用，不依赖代理）
+      tryLoadLocalCache().then((loaded) => {
+        // 2. 后台检查代理（可选刷新，不影响已加载的数据）
+        checkProxyStatus();
+        // 3. 如果缓存也没数据，尝试从 localStorage 加载
+        if (!loaded && allData.electrical.length === 0 && allData.pcb.length === 0) {
+          const saved = loadData();
+          if (saved.electrical.length > 0 || saved.pcb.length > 0) {
+            Object.assign(allData, saved);
+            updateDashboard();
+            updateDataTables();
+          }
+        }
+      });
+    });
+
+    // 文件导入
+    function setupFileInput() {
+      document.getElementById('fileInput').addEventListener('change', async (e) => {
+        const files = e.target.files;
+        if (!files.length) return;
+        
+        for (const file of files) {
+          try {
+            const data = new Uint8Array(await file.arrayBuffer());
+            const workbook = XLSX.read(data, { type: 'array', raw: true });
+            processImportedData(workbook);
+          } catch (error) {
+            console.error('文件解析失败:', error);
+            alert('文件解析失败，请检查文件格式');
+          }
+        }
+        
+        updateDashboard();
+        updateDataTables();
+        document.getElementById('exportBtn').disabled = false;
+        // 导入成功后自动保存数据
+        saveData();
+        alert('数据导入成功！数据已自动保存。');
+      });
+    }
+
+    // 处理导入数据
+    // 策略：
+    //   1. 直接提取三张表的原始数据到rawTableData（用于数据表格页面）
+    //   2. 同时提取到allData（用于分析页面的统计和图表）
+    function processImportedData(workbook) {
+      const stages = ['自主点检', '完工检验', '调试检验', '现场'];
+
+      // 清空原始表格数据
+      rawTableData.monthlySummary = [];
+      rawTableData.electrical = [];
+      rawTableData.pcb = [];
+      // 同时清空分析数据，准备重新导入
+      allData.electrical = [];
+      allData.pcb = [];
+
+      workbook.SheetNames.forEach(sheetName => {
+        const sheet = workbook.Sheets[sheetName];
+        // raw: false 让XLSX自动转换数字字符串为数字
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: null });
+        if (!rows || rows.length < 2) return;
+
+        // === 1. 提取月度总产量汇总表 ===
+        if (sheetName.includes('月度总产量') || sheetName.includes('产量汇总')) {
+          extractMonthlySummary(rows);
+          parseMonthlySummarySheet(rows);
+          return;
+        }
+
+        // === 2. 提取电气装配产线表 ===
+        if (sheetName.includes('电气装配') || sheetName.includes('电气')) {
+          extractMatrixTable('electrical', rows);
+          return;
+        }
+
+        // === 3. 提取PCB产线表 ===
+        if ((sheetName.toUpperCase().includes('PCB') && !sheetName.includes('组') && !sheetName.includes('SMT'))) {
+          extractMatrixTable('pcb', rows);
+          return;
+        }
+
+        // === 4. 提取机装组不良统计表（源数据格式：工序+不良类别+阶段+12月数据）===
+        if (sheetName.includes('机装组')) {
+          // parseSourceDataSheet('electrical', rows, stages);
+          return;
+        }
+
+        // === 5. 提取PCB组不良统计表 ===
+        if (sheetName.includes('PCB组')) {
+          // parseSourceDataSheet('pcb', rows, stages);
+          return;
+        }
+
+      });
+
+    }
+
+    // 直接提取月度总产量汇总表的原始数据
+    // 结构：行0=大标题, 行1=副标题, 行2=表头[None,月份,电气产量,PCB产量], 行3~14=数据(1~12月), 行15=合计
+    // 列：A(索引0)=空, B(索引1)=月份, C(索引2)=电气产量, D(索引3)=PCB产量
+    function extractMonthlySummary(rows) {
+      let electricalTotal = 0;
+      let pcbTotal = 0;
+
+      // 第一遍：收集表格里有数据的月份
+      const monthData = {};
+      for (let i = 3; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row || !Array.isArray(row) || row.length < 4) continue;
+        const month = String(row[1] || '').trim();
+        const electrical = parseInt(row[2]) || 0;
+        const pcb = parseInt(row[3]) || 0;
+        const match = month.match(/(\d{1,2})月/);
+        if (!match) continue;
+        // 只保留至少一个产线有产量的月份，过滤全为0的月份
+        if (electrical === 0 && pcb === 0) continue;
+        electricalTotal += electrical;
+        pcbTotal += pcb;
+        // key统一存为"N月"（原始数据是"N月份"，去掉"份"方便第二遍查找）
+        const normalizedKey = match[1] + '月';
+        monthData[normalizedKey] = { electrical, pcb };
+      }
+
+      // 第二遍：固定生成1~12月，无数据的月份填0
+      rawTableData.monthlySummary = [];
+      for (let m = 1; m <= 12; m++) {
+        const monthKey = m + '月';
+        if (monthData[monthKey]) {
+          rawTableData.monthlySummary.push({
+            month: monthKey,
+            electrical: monthData[monthKey].electrical,
+            pcb: monthData[monthKey].pcb
+          });
+        } else {
+          rawTableData.monthlySummary.push({
+            month: monthKey,
+            electrical: 0,
+            pcb: 0
+          });
+        }
+      }
+
+      // 追加合计行
+      rawTableData.monthlySummary.push({
+        month: '合计',
+        electrical: electricalTotal,
+        pcb: pcbTotal,
+        isTotal: true
+      });
+    }
+
+    // 直接提取矩阵格式表格的原始数据（电气装配产线/PCB产线）
+    // 结构：行1=表头(序号,不良类型,1月x4,2月x4,...,12月x4,合计), 行2=阶段名, 行3+=数据
+    // 列：A(0)=序号, B(1)=不良类型, C~AX(2~49)=12月x4阶段, AY(50)=合计
+    function extractMatrixTable(target, rows) {
+      const productLine = target;
+      const processConf = processConfig[productLine];
+      const stages = ['自主点检', '完工检验', '调试检验', '现场'];
+      const currentYear = new Date().getFullYear();
+
+      // 建立不良类型 → 工序的映射（含多种容错变体）
+      const defectToProcess = {};
+      if (processConf) {
+        Object.keys(processConf).forEach(key => {
+          (processConf[key].defects || []).forEach(defect => {
+            if (!defect) return;
+            defectToProcess[defect] = key;
+            defectToProcess[defect.replace(/[\n\r]/g, '')] = key;
+            defectToProcess[defect.replace(/[・·•]/g, '')] = key;
+            defectToProcess[defect.replace(/\s+/g, '')] = key;
+            defectToProcess[defect.replace(/[\/\\]/g, '')] = key;
+            const noBracket = defect.replace(/[（(][^）)]*[）)]/g, '').trim();
+            if (noBracket) defectToProcess[noBracket] = key;
+          });
+        });
+      }
+
+      // 标准化匹配函数（与 parseMatrixFormat 保持一致）
+      function normalize(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/[\n\r]/g, '')
+          .replace(/[・·•]/g, '')
+          .replace(/\s+/g, '')
+          .replace(/[\/\\]/g, '')
+          .replace(/[（(][^）)]*[）)]/g, '')
+          .trim();
+      }
+      const defectNormToOriginal = {};
+      if (processConf) {
+        Object.keys(processConf).forEach(key => {
+          (processConf[key].defects || []).forEach(defect => {
+            if (!defect) return;
+            defectNormToOriginal[normalize(defect)] = key;
+          });
+        });
+      }
+
+      for (let i = 2; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row || row.length < 3) continue;
+        const index = row[0];
+        const defectType = String(row[1] || '').trim();
+        if (!defectType || defectType === '不良类型' || defectType === '合计') continue;
+        if (String(index || '').trim() === '合计') continue;
+        const indexNum = parseInt(index);
+        if (target === 'pcb' && (!isNaN(indexNum) && indexNum > 41)) continue;
+
+        // 提取48个数据值（12月 x 4阶段）
+        const data = [];
+        for (let c = 2; c < 50; c++) {
+          const val = row[c];
+          const num = parseInt(val);
+          data.push(!isNaN(num) && num !== 0 ? num : '');
+        }
+        rawTableData[target].push({ index, defectType, data });
+
+        // ===== 同时填充 allData（用于仪表盘/分析页）=====
+        if (!processConf) {
+          console.warn(`[extractMatrixTable] processConf 为空，跳过 allData 填充: ${target}`);
+          continue;
+        }
+
+        // 多级工序匹配：精确 → 去换行 → 去点号 → 去空格 → 去斜杠 → 去括号 → 标准化
+        let process = defectToProcess[defectType];
+        if (!process) process = defectToProcess[defectType.replace(/[\n\r]/g, '')];
+        if (!process) process = defectToProcess[defectType.replace(/[・·•\s]/g, '')];
+        if (!process) process = defectToProcess[defectType.replace(/[\/\\]/g, '')];
+        if (!process) {
+          const noBracket = defectType.replace(/[（(][^）)]*[）)]/g, '').trim();
+          process = defectToProcess[noBracket] || defectToProcess[noBracket.replace(/[・·•\s\/\\]/g, '')];
+        }
+        if (!process) {
+          process = defectNormToOriginal[normalize(defectType)];
+        }
+
+        if (!process) {
+          console.warn('[extractMatrixTable] 未匹配工序，跳过: ' + defectType);
+          continue;
+        }
+
+        // 展开48个数据值写入 allData
+        let pushedCount = 0;
+        for (let m = 0; m < 12; m++) {
+          for (let s = 0; s < 4; s++) {
+            const val = data[m * 4 + s];
+            if (val && val > 0) {
+              allData[target].push({
+                process,
+                defectType,
+                stage: stages[s],
+                quantity: val,
+                total: 0,
+                month: currentYear + '-' + String(m + 1).padStart(2, '0')
+              });
+              pushedCount++;
+            }
+          }
+        }
+        if (pushedCount > 0) {
+          console.log(`[extractMatrixTable] ${defectType} -> ${process}: 写入 ${pushedCount} 条`);
+        }
+      }
+    }
+
+    // 解析原始数据源表（机装组/PCB组不良统计）
+    // 结构：B列=工序, C列=序号, D列=不良类别, E列=不良发生阶段, F~Q列=1~12月份数据
+    function parseSourceDataSheet(productLine, headerRow, stages) {
+      const processConf = processConfig[productLine];
+      if (!processConf) return;
+
+      // 建立不良类型 → 工序的映射
+      const defectToProcess = {};
+      Object.keys(processConf).forEach(key => {
+        processConf[key].defects.forEach(defect => {
+          defectToProcess[defect] = key;
+          defectToProcess[defect.replace(/[\n\r]/g, '')] = key;
+          defectToProcess[defect.replace(/[・·]/g, '')] = key;
+          defectToProcess[defect.replace(/\s+/g, '')] = key;
+          defectToProcess[defect.replace(/[\/\\]/g, '')] = key;
+          const noBracket = defect.replace(/[（(][^）)]*[）)]/g, '').trim();
+          if (noBracket) defectToProcess[noBracket] = key;
+        });
+      });
+
+      // 先清除已有的该产线不良数据（保留月度总产量）
+      allData[productLine] = allData[productLine].filter(d => d.defectType === '月度总产量');
+
+      let importedCount = 0;
+      let unmatchedTypes = new Set();
+      let currentProcess = ''; // 当前工序（处理合并单元格）
+      let currentDefect = '';  // 当前不良类型（处理合并单元格，延续行可能为空）
+
+      // 从第5行开始读取（跳过标题行，索引从0开始所以是4）
+      for (let rowIdx = 4; rowIdx < headerRow.length; rowIdx++) {
+        const row = headerRow[rowIdx];
+        if (!row || !Array.isArray(row) || row.length < 5) continue;
+
+        // B列(索引1)=工序, D列(索引3)=不良类别, E列(索引4)=不良发生阶段
+        const processName = String(row[1] || '').trim();
+        const defectType = String(row[3] || '').trim();
+        const stage = String(row[4] || '').trim();
+
+        // 更新当前工序（处理合并单元格，只有第一行有工序名）
+        if (processName && processName !== '工序') {
+          currentProcess = processName;
+        }
+
+        // 更新当前不良类型（如果本行有）
+        if (defectType && defectType !== '不良类别' && defectType !== '不良类型') {
+          currentDefect = defectType;
+        }
+
+        // 使用有效的不良类型（支持合并单元格的延续行）
+        const effectiveDefectType = defectType || currentDefect;
+        if (!effectiveDefectType || effectiveDefectType === '不良类别' || effectiveDefectType === '不良类型') continue;
+
+        // 匹配工序
+        let process = defectToProcess[effectiveDefectType];
+        if (!process) process = defectToProcess[effectiveDefectType.replace(/[\n\r]/g, '')];
+        if (!process) process = defectToProcess[effectiveDefectType.replace(/[・·\s]/g, '')];
+        if (!process) process = defectToProcess[effectiveDefectType.replace(/[\/\\]/g, '')];
+        if (!process) {
+          const noBracket = effectiveDefectType.replace(/[（(][^）)]*[）)]/g, '').trim();
+          process = defectToProcess[noBracket] || defectToProcess[noBracket.replace(/[・·\s\/\\]/g, '')];
+        }
+
+        // 如果通过不良类型匹配失败，尝试通过工序名匹配（000005/000006格式）
+        if (!process && currentProcess && processNameReverseMap[currentProcess]) {
+          process = processNameReverseMap[currentProcess];
+        }
+
+        if (!process) {
+          unmatchedTypes.add(effectiveDefectType);
+          continue;
+        }
+
+        // 读取12个月的数据（F~Q列 = 索引5~16）
+        for (let m = 0; m < 12; m++) {
+          const col = 5 + m; // F列=索引5
+          if (col >= row.length) continue;
+          const val = parseInt(row[col]);
+          if (!isNaN(val) && val > 0) {
+            allData[productLine].push({
+              process,
+              defectType: effectiveDefectType,
+              stage: stage || stages[0], // 如果没有阶段，默认第一个
+              quantity: val,
+              total: 0,
+              month: CURRENT_YEAR + '-' + String(m + 1).padStart(2, '0')
+            });
+            importedCount++;
+          }
+        }
+      }
+
+      if (unmatchedTypes.size > 0) {
+        console.warn(`[导入警告] ${productLine}产线 未匹配的不良类型:`, [...unmatchedTypes]);
+      }
+      console.log(`[导入] ${productLine}产线 从源数据表导入 ${importedCount} 条记录`);
+    }
+
+    // 基于不良数据计算月度总产量（每个不良记录的quantity字段之和）
+    function calculateMonthlyTotals() {
+      ['electrical', 'pcb'].forEach(productLine => {
+        const monthlyTotals = {};
+
+        // 计算每个月的不良总数
+        allData[productLine].forEach(d => {
+          if (d.defectType !== '月度总产量' && d.month) {
+            monthlyTotals[d.month] = (monthlyTotals[d.month] || 0) + d.quantity;
+          }
+        });
+
+        // 移除已有的月度总产量记录
+        allData[productLine] = allData[productLine].filter(d => d.defectType !== '月度总产量');
+
+        // 添加计算后的月度总产量记录
+        Object.keys(monthlyTotals).forEach(month => {
+          const total = monthlyTotals[month];
+          if (total > 0) {
+            allData[productLine].push({
+              process: productLine === 'electrical' ? 'assembly' : 'smtPrint',
+              defectType: '月度总产量',
+              stage: '',
+              quantity: 0,
+              total: total,
+              month: month
+            });
+          }
+        });
+
+        console.log(`[计算] ${productLine}产线 月度总产量:`, monthlyTotals);
+      });
+    }
+
+    // 解析月度总产量汇总表
+    // Excel实际结构：第0行=大标题, 第1行=副标题, 第2行=表头[None, 月份, 电气装配\n月度总产量, PCB\n月度总产量]
+    // 数据从第3行开始：[None, "1月份", 58, 1246]，月份在row[1]，电气产量在row[2]，PCB产量在row[3]
+    function parseMonthlySummarySheet(headerRow) {
+      // 从第3行开始读取（跳过2行标题行和1行表头行，共3行）
+      for (let rowIdx = 3; rowIdx < headerRow.length; rowIdx++) {
+        const row = headerRow[rowIdx];
+        if (!row || !Array.isArray(row) || row.length < 4) continue;
+
+        // Excel实际结构：列A(索引0)=空, 列B(索引1)=月份, 列C(索引2)=电气产量, 列D(索引3)=PCB产量
+        const monthCell = String(row[1] || '').trim();
+        const electricalTotal = parseInt(row[2]);
+        const pcbTotal = parseInt(row[3]);
+
+        // 匹配"1月份"、"2月份"等，跳过"合计"行
+        const monthMatch = monthCell.match(/(\d{1,2})月/);
+        if (!monthMatch) continue;
+
+        const monthNum = monthMatch[1].padStart(2, '0');
+        const monthKey = CURRENT_YEAR + '-' + monthNum;
+
+        // 先移除已有的同月记录，避免重复导入
+        allData.electrical = allData.electrical.filter(d => !(d.defectType === '月度总产量' && d.month === monthKey));
+        allData.pcb = allData.pcb.filter(d => !(d.defectType === '月度总产量' && d.month === monthKey));
+
+        if (!isNaN(electricalTotal) && electricalTotal > 0) {
+          allData.electrical.push({
+            process: 'assembly',
+            defectType: '月度总产量',
+            stage: '',
+            quantity: 0,
+            total: electricalTotal,
+            month: monthKey
+          });
+        }
+
+        if (!isNaN(pcbTotal) && pcbTotal > 0) {
+          allData.pcb.push({
+            process: 'smtPrint',
+            defectType: '月度总产量',
+            stage: '',
+            quantity: 0,
+            total: pcbTotal,
+            month: monthKey
+          });
+        }
+      }
+    }
+
+    // 解析矩阵格式数据
+    // Excel实际结构（以openpyxl解析为准）：
+    //   行1: [序号(col0), 不良类型(col1), 1月份(col2-5合并), 2月份(col6-9合并), ..., 12月份(col46-49合并)]
+    //   行2: [NaN, NaN, 自主点检(col2), 完工检验(col3), 调试检验(col4), 现场(col5), 自主点检(col6), ..., 合计(col50)]
+    //   行3+: [序号(col0), 不良类型(col1), 数据(col2), 数据(col3), ..., 合计(col50)]
+    // 每个月占4列（自主点检/完工检验/调试检验/现场），从col2开始
+    function parseMatrixFormat(sheetName, headerRow, stages) {
+      const sheetLower = sheetName.toLowerCase();
+      const productLine = sheetLower.includes('电气') || sheetLower.includes('electrical') ? 'electrical' : 'pcb';
+      const processConf = processConfig[productLine];
+      if (!processConf) return;
+
+      // 标准化函数：统一去除各种特殊字符、换行符、空白符
+      function normalize(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/[\n\r]/g, '')           // 去换行
+          .replace(/[・·•]/g, '')           // 去日文中点和圆点
+          .replace(/\s+/g, '')              // 去空格
+          .replace(/[\/\\]/g, '')           // 去斜杠
+          .replace(/[（(][^）)]*[）)]/g, '') // 去括号及内容
+          .trim();
+      }
+
+      // 建立不良类型 → 工序的映射（多级模糊匹配）
+      const defectToProcess = {};
+      const defectNormToOriginal = {}; // 标准化后 → 原始key（工序）
+      Object.keys(processConf).forEach(key => {
+        processConf[key].defects.forEach(defect => {
+          // 精确匹配
+          defectToProcess[defect] = key;
+          // 各种变体
+          const v1 = defect.replace(/[\n\r]/g, '');
+          const v2 = defect.replace(/[・·•]/g, '');
+          const v3 = defect.replace(/\s+/g, '');
+          const v4 = defect.replace(/[\/\\]/g, '');
+          const v5 = defect.replace(/[（(][^）)]*[）)]/g, '').trim();
+          [v1, v2, v3, v4, v5].forEach(v => { if (v) defectToProcess[v] = key; });
+          // 标准化版本
+          const norm = normalize(defect);
+          if (norm) defectNormToOriginal[norm] = key;
+        });
+      });
+
+      console.log(`[导入] ${productLine}产线 映射表:`, Object.keys(defectToProcess).length, '条');
+
+      // 先清除已有的该产线不良数据（保留月度总产量），避免重复导入
+      allData[productLine] = allData[productLine].filter(d => d.defectType === '月度总产量');
+
+      let importedCount = 0;
+      let unmatchedTypes = new Set();
+
+      // 从第3行开始读取（rowIdx=2，跳过行1表头和行2阶段名）
+      for (let rowIdx = 2; rowIdx < headerRow.length; rowIdx++) {
+        const row = headerRow[rowIdx];
+        if (!row || !Array.isArray(row) || row.length < 3) continue;
+
+        // col1 = 不良类型
+        const defectType = String(row[1] || '').trim();
+        if (!defectType || defectType === '不良类型' || defectType === '合计') continue;
+
+        // 多级匹配：精确 → 去换行 → 去特殊符号 → 去括号 → 去斜杠 → 标准化
+        let process = defectToProcess[defectType];
+        if (!process) process = defectToProcess[defectType.replace(/[\n\r]/g, '')];
+        if (!process) process = defectToProcess[defectType.replace(/[・·•\s]/g, '')];
+        if (!process) process = defectToProcess[defectType.replace(/[\/\\]/g, '')];
+        if (!process) {
+          const noBracket = defectType.replace(/[（(][^）)]*[）)]/g, '').trim();
+          process = defectToProcess[noBracket] || defectToProcess[noBracket.replace(/[・·•\s\/\\]/g, '')];
+        }
+        // 终极：标准化匹配
+        if (!process) {
+          process = defectNormToOriginal[normalize(defectType)];
+        }
+
+        if (!process) {
+          unmatchedTypes.add(defectType);
+          continue;
+        }
+
+        // 读取12个月 × 4个阶段的数据
+        // 月份m(0-11)的起始列 = 2 + m*4，阶段s(0-3)的列 = startCol + s
+        for (let m = 0; m < 12; m++) {
+          const startCol = 2 + m * 4;
+          for (let s = 0; s < 4; s++) {
+            const col = startCol + s;
+            if (col >= row.length) continue;
+            const val = parseInt(row[col]);
+            if (!isNaN(val) && val > 0) {
+              allData[productLine].push({
+                process,
+                defectType,
+                stage: stages[s],
+                quantity: val,
+                total: 0,
+                month: CURRENT_YEAR + '-' + String(m + 1).padStart(2, '0')
+              });
+              importedCount++;
+            }
+          }
+        }
+      }
+
+      if (unmatchedTypes.size > 0) {
+        console.warn(`[导入警告] ${productLine}产线 未匹配:`, [...unmatchedTypes]);
+      }
+      console.log(`[导入] ${productLine}产线 成功导入 ${importedCount} 条不良记录`);
+      return importedCount;
+    }
+
+    // 页面导航
+    function navigateTo(page) {
+      document.querySelectorAll('[id^="page-"]').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('[id^="tab-"]').forEach(el => {
+        el.classList.remove('tab-active');
+        el.classList.add('text-gray-400');
+      });
+      
+      const pageEl = document.getElementById(`page-${page}`);
+      const tabEl = document.getElementById(`tab-${page}`);
+      if (pageEl) pageEl.classList.remove('hidden');
+      if (tabEl) {
+        tabEl.classList.add('tab-active');
+        tabEl.classList.remove('text-gray-400');
+      }
+      
+      currentPage = page;
+      
+      if (page === 'electrical' || page === 'pcb') {
+        // 切换产线时，更新工序标签按钮样式并刷新数据
+        switchProcess(page, currentProcess[page]);
+      }
+      
+      // 导航到数据表格页面时更新数据
+      if (page === 'dataTable') {
+        updateDataTables();
+        showDataTable('summary');
+      }
+    }
+
+    // 工序切换
+    function switchProcess(productLine, process) {
+      currentProcess[productLine] = process;
+      
+      const processes = productLine === 'electrical' 
+        ? ['all', 'assembly', 'wiring', 'cable', 'electricalOther'] 
+        : ['all', 'smtPrint', 'smtMount', 'smtReflow', 'insert', 'wave', 'postProcess', 'inspection', 'pcbOther'];
+      
+      // 获取产线对应的颜色类
+      const borderColor = productLine === 'electrical' ? 'border-neon-cyan' : 'border-neon-purple';
+      const textColor = productLine === 'electrical' ? 'text-neon-cyan' : 'text-neon-purple';
+      
+      processes.forEach(p => {
+        const tab = document.getElementById(`${productLine}-tab-${p}`);
+        if (tab) {
+          if (p === process) {
+            // 选中状态：添加对应产线的边框和文字颜色
+            tab.classList.add(borderColor);
+            tab.classList.add(textColor);
+            tab.classList.remove('border-dark-border', 'border-neon-cyan', 'border-neon-purple', 'text-gray-400');
+          } else {
+            // 未选中状态：恢复默认样式
+            tab.classList.remove('border-neon-cyan', 'border-neon-purple', 'text-neon-cyan', 'text-neon-purple');
+            tab.classList.add('border-dark-border', 'text-gray-400');
+          }
+        }
+      });
+      
+      updateAnalysisPage(productLine);
+    }
+
+    // 生成测试数据
+    function generateTestData() {
+      const stages = ['自主点检', '完工检验', '调试检验', '现场'];
+      const months = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
+      
+      // 电气装配数据 - 与 processConfig.electrical 保持一致
+      const electricalDefects = {
+        assembly: ['部件破损\n（人为损坏/部品不良）', '部件型号错误', '标签粘贴不良', '安装反', '短接片安装错误', '装配错误', '安装位置错误', '安装松动・弯曲・倾斜', '部品漏安装', '标签粘贴等不良', '螺钉紧固不良', '表面漆刮伤'],
+        wiring: ['接线错误', '端子错误', '压接不良', '线色错误', '误接线', '回路区分不良', '接线紧固不良', '爬电・绝缘距离', '漏接线', '多余接线', '检查标识遗漏'],
+        cable: ['端子孔位插错', '线号错误', '端子使用错误'],
+        electricalOther: ['规定外的材料使用', '清扫不良', '外观']
+      };
+      
+      // 为每个月份生成电气装配数据
+      months.forEach(month => {
+        const year = new Date().getFullYear();
+        const monthStr = `${year}-${month}`;
+        
+        Object.keys(electricalDefects).forEach(process => {
+          const totalBase = 500 + Math.floor(Math.random() * 300);
+          electricalDefects[process].forEach(defect => {
+            allData.electrical.push({
+              process, defectType: defect,
+              stage: stages[Math.floor(Math.random() * stages.length)],
+              quantity: Math.floor(Math.random() * 30) + 5,
+              total: totalBase,
+              month: monthStr
+            });
+          });
+        });
+        
+        // 添加月度总产量记录
+        const electricalTotal = Math.floor(Math.random() * 500) + 200;
+        allData.electrical.push({
+          process: 'assembly',
+          defectType: '月度总产量',
+          stage: '',
+          quantity: 0,
+          total: electricalTotal,
+          month: monthStr
+        });
+      });
+      
+      // PCB数据 - 与 processConfig.pcb 保持一致
+      const pcbDefects = {
+        smtPrint: ['少锡/漏印', '多锡/塌陷', 'S连锡/桥连', '偏移/拉尖', '污染/混料'],
+        smtMount: ['偏位/移位', '缺件/漏贴', '错件/反贴', '翻面/侧立/翘脚', '元件破损'],
+        smtReflow: ['立碑/墓碑效应', 'S虚焊/冷焊', '桥连/短路', '锡珠', '空洞/气泡', '拒焊/润湿不良', '焊点裂纹'],
+        insert: ['引脚成型不良', '引脚氧化', '元件本体破损', '物料混料', '插件偏位/引脚歪斜', '缺件/漏插', '错件/极性反', '元件浮高/高翘', '引脚过长/过短', 'PCB孔堵塞'],
+        wave: ['P虚焊/冷焊', 'P连锡/桥连', '焊点锡尖', '锡珠/锡渣残留', '焊点针孔/吹孔', '润湿不良', 'PCB焦黄/分层'],
+        postProcess: ['剪脚不良', '洗板不良', '板面不洁/沾异物'],
+        inspection: ['漏检/误判', '返修损伤', '二次污染'],
+        pcbOther: ['漏焊', '原因不明']
+      };
+      
+      // 为每个月份生成PCB数据
+      months.forEach(month => {
+        const year = new Date().getFullYear();
+        const monthStr = `${year}-${month}`;
+        
+        Object.keys(pcbDefects).forEach(process => {
+          const totalBase = 600 + Math.floor(Math.random() * 400);
+          pcbDefects[process].forEach(defect => {
+            allData.pcb.push({
+              process, defectType: defect,
+              stage: stages[Math.floor(Math.random() * stages.length)],
+              quantity: Math.floor(Math.random() * 30) + 5,
+              total: totalBase,
+              month: monthStr
+            });
+          });
+        });
+        
+        // 添加月度总产量记录
+        const pcbTotal = Math.floor(Math.random() * 600) + 300;
+        allData.pcb.push({
+          process: 'smtPrint',
+          defectType: '月度总产量',
+          stage: '',
+          quantity: 0,
+          total: pcbTotal,
+          month: monthStr
+        });
+      });
+      
+      updateDashboard();
+      document.getElementById('exportBtn').disabled = false;
+      alert(`测试数据生成成功！\n电气装配产线: ${allData.electrical.length} 条记录\nPCB产线: ${allData.pcb.length} 条记录`);
+    }
+
+    // 更新仪表盘
+    function updateDashboard() {
+      const selectedMonth = document.getElementById('monthPicker').value;
+      
+      // 过滤数据：如果选择了月份则按月份过滤，否则显示全部
+      let electricalFiltered = [...allData.electrical];
+      let pcbFiltered = [...allData.pcb];
+      if (selectedMonth) {
+        electricalFiltered = electricalFiltered.filter(d => !d.month || d.month === selectedMonth);
+        pcbFiltered = pcbFiltered.filter(d => !d.month || d.month === selectedMonth);
+      }
+      
+      const eStats = calculateStats(electricalFiltered);
+      const pStats = calculateStats(pcbFiltered);
+      
+      document.getElementById('electrical-total').textContent = eStats.total.toLocaleString();
+      document.getElementById('electrical-defect').textContent = eStats.defects.toLocaleString();
+      document.getElementById('electrical-rate').textContent = eStats.passRate + '%';
+      
+      document.getElementById('pcb-total').textContent = pStats.total.toLocaleString();
+      document.getElementById('pcb-defect').textContent = pStats.defects.toLocaleString();
+      document.getElementById('pcb-rate').textContent = pStats.passRate + '%';
+      
+      const overallTotal = eStats.total + pStats.total;
+      const overallDefects = eStats.defects + pStats.defects;
+      const overallPassRate = overallTotal > 0 ? ((overallTotal - overallDefects) / overallTotal * 100).toFixed(2) : 0;
+      
+      document.getElementById('overall-pass-rate').textContent = overallPassRate + '%';
+      document.getElementById('total-defects').textContent = overallDefects.toLocaleString();
+      document.getElementById('total-inspection').textContent = overallTotal.toLocaleString();
+      
+      // 更新TOP不良
+      updateTopDefectsDashboard('electrical', electricalFiltered);
+      updateTopDefectsDashboard('pcb', pcbFiltered);
+    }
+
+    // 更新TOP不良仪表盘
+    function updateTopDefectsDashboard(productLine, data) {
+      // 日志：显示数据量
+      console.log(`[TOP不良日志] ${productLine}产线 原始数据量: ${data.length}条`);
+      
+      // 过滤掉月度总产量记录
+      const filteredData = data.filter(d => d.defectType !== '月度总产量');
+      console.log(`[TOP不良日志] ${productLine}产线 过滤后数据量: ${filteredData.length}条`);
+      
+      const defectCounts = {};
+      filteredData.forEach(d => {
+        defectCounts[d.defectType] = (defectCounts[d.defectType] || 0) + d.quantity;
+      });
+      
+      // 日志：显示统计结果
+      console.log(`[TOP不良日志] ${productLine}产线 不良类型统计:`, defectCounts);
+      
+      const topDefects = Object.entries(defectCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      
+      // 日志：显示TOP5结果
+      console.log(`[TOP不良日志] ${productLine}产线 TOP5不良:`, topDefects);
+      
+      const container = document.getElementById(`${productLine}-top-defects-dashboard`);
+      
+      if (topDefects.length > 0) {
+        const colors = productLine === 'electrical' ? ['text-neon-cyan', 'bg-neon-cyan/20', 'from-neon-cyan', 'to-neon-purple'] : ['text-neon-purple', 'bg-neon-purple/20', 'from-neon-purple', 'to-pink-500'];
+        container.innerHTML = topDefects.map(([type, count], i) => `
+          <div class="flex items-center gap-3">
+            <span class="w-6 h-6 rounded-full ${colors[1]} ${colors[0]} text-sm font-bold flex items-center justify-center">${i + 1}</span>
+            <div class="flex-1">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-gray-300 text-sm">${type}</span>
+                <span class="${colors[0]} font-mono text-sm">${count}</span>
+              </div>
+              <div class="h-1.5 bg-dark-secondary rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r ${colors[2]} ${colors[3]} rounded-full" style="width: ${(count / topDefects[0][1] * 100)}%"></div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        container.innerHTML = '<p class="text-gray-400 text-sm">暂无数据</p>';
+      }
+    }
+
+    // 计算统计数据
+    function calculateStats(data) {
+      // 排除月度总产量记录
+      const validData = data.filter(d => d.defectType !== '月度总产量');
+      
+      // 计算不良数：所有不良类型的数量之和
+      const defects = validData.reduce((sum, d) => {
+        return sum + (d.quantity || 0);
+      }, 0);
+      
+      // 计算检验总数：优先使用月度总产量数据
+      const totalRecords = data.filter(d => d.defectType === '月度总产量');
+      let totals = 0;
+      if (totalRecords.length > 0) {
+        // 如果有月度总产量记录，使用所有月度总产量的总和
+        totals = totalRecords.reduce((sum, d) => sum + (d.total || 0), 0);
+      } else {
+        // 如果没有月度总产量记录，使用数据中的total字段（取唯一值的总和）
+        const uniqueTotals = [...new Set(validData.map(d => d.total).filter(t => t > 0))];
+        totals = uniqueTotals.reduce((sum, t) => sum + t, 0);
+      }
+      
+      const passRate = totals > 0 ? ((totals - defects) / totals * 100).toFixed(2) : 0;
+      return { total: totals, defects, passRate };
+    }
+
+    // 更新分析页面
+    function updateAnalysisPage(productLine) {
+      const process = currentProcess[productLine];
+      const monthPickerId = `${productLine}-month-picker`;
+      const monthPicker = document.getElementById(monthPickerId);
+      const selectedMonth = monthPicker ? monthPicker.value : '';
+      
+      // 过滤数据：如果选择了月份则按月份过滤，否则显示全部
+      const sourceData = allData[productLine] || [];
+      // 修改：当工序为'all'时，不过滤工序，显示所有数据
+      let data = process === 'all' ? sourceData : sourceData.filter(d => d.process === process);
+      
+      if (selectedMonth) {
+        data = data.filter(d => !d.month || d.month === selectedMonth);
+      }
+      
+      // 特殊处理：电气装配产线的"其他"工序，取规定外材料使用、清扫不良、外观3种不良类型的和
+      if (productLine === 'electrical' && process === 'electricalOther') {
+        const otherDefects = ['规定外的材料使用', '清扫不良', '外观'];
+        console.log(`[计算日志] 电气装配-其他工序 过滤前数据:`, data);
+        data = data.filter(d => otherDefects.includes(d.defectType));
+        console.log(`[计算日志] 电气装配-其他工序 过滤后数据(仅保留${otherDefects.join('、')}):`, data);
+      }
+      
+      // 特殊处理：PCB产线的"其他"工序，取漏焊、原因不明2种不良类型的和
+      if (productLine === 'pcb' && process === 'pcbOther') {
+        const otherDefects = ['漏焊', '原因不明'];
+        console.log(`[计算日志] PCB-其他工序 过滤前数据:`, data);
+        data = data.filter(d => otherDefects.includes(d.defectType));
+        console.log(`[计算日志] PCB-其他工序 过滤后数据(仅保留${otherDefects.join('、')}):`, data);
+      }
+      
+      // 查找月度总产量数据
+      let monthlyTotal = 0;
+      let monthlyTotalFound = false;
+      if (selectedMonth) {
+        const totalRecord = allData[productLine].find(
+          d => d.defectType === '月度总产量' && d.month === selectedMonth
+        );
+        if (totalRecord) {
+          monthlyTotal = totalRecord.total;
+          monthlyTotalFound = true;
+        }
+      }
+      
+      // 计算检验数量（totals）
+      let totals;
+      if (selectedMonth) {
+        // 选了月份：使用当月产量（找到则用实际值，找不到则为0）
+        totals = monthlyTotal;
+      } else if (process === 'all') {
+        // 全序且未选月份：汇总各月月度总产量记录的 total（年度合计）
+        totals = allData[productLine]
+          .filter(d => d.defectType === '月度总产量')
+          .reduce((sum, d) => sum + d.total, 0);
+      } else {
+        // 单工序且未选月份：从 data 里取
+        totals = data
+          .filter(d => d.defectType === '月度总产量')
+          .reduce((sum, d) => sum + d.total, 0);
+        if (totals === 0) {
+          totals = data.reduce((sum, d) => sum + d.total, 0);
+        }
+      }
+      const defects = data
+        .filter(d => d.defectType !== '月度总产量')
+        .reduce((sum, d) => sum + d.quantity, 0);
+      
+      // 日志：显示计算结果
+      console.log(`[计算日志] ${productLine}产线-${process}工序 检验数量: ${totals}, 不良数量: ${defects}`);
+      
+      // 全序标签的详细日志
+      if (process === 'all') {
+        console.log(`[计算日志] 全序标签 - 数据条数: ${data.length}, 月度总产量: ${monthlyTotal}`);
+        const defectsByProcess = data.reduce((acc, d) => {
+          if (d.defectType !== '月度总产量') {
+            acc[d.process] = (acc[d.process] || 0) + d.quantity;
+          }
+          return acc;
+        }, {});
+        console.log(`[计算日志] 全序标签 - 各工序不良数量:`, defectsByProcess);
+      }
+      
+      if (productLine === 'electrical' && process === 'electricalOther') {
+        // 详细显示每种不良类型的数量
+        const defectBreakdown = data.reduce((acc, d) => {
+          acc[d.defectType] = (acc[d.defectType] || 0) + d.quantity;
+          return acc;
+        }, {});
+        console.log(`[计算日志] 电气装配-其他工序 各不良类型数量:`, defectBreakdown);
+        console.log(`[计算日志] 电气装配-其他工序 累加结果: ${JSON.stringify(defectBreakdown)}`);
+      }
+      
+      const passRate = totals > 0 ? ((totals - defects) / totals * 100).toFixed(2) : 0;
+      const defectRate = totals > 0 ? (defects / totals * 100).toFixed(2) : 0;
+      
+      document.getElementById(`${productLine}-inspect-count`).textContent = totals.toLocaleString();
+      document.getElementById(`${productLine}-defect-count`).textContent = defects.toLocaleString();
+      document.getElementById(`${productLine}-pass-rate-detail`).textContent = passRate + '%';
+      document.getElementById(`${productLine}-defect-rate-detail`).textContent = defectRate + '%';
+      
+      // 更新各阶段统计
+      const stageCounts = { '自主点检': 0, '完工检验': 0, '调试检验': 0, '现场': 0 };
+      data.forEach(d => {
+        if (d.stage && stageCounts.hasOwnProperty(d.stage)) {
+          stageCounts[d.stage] += d.quantity;
+        }
+      });
+      document.getElementById(`${productLine}-stage-self`).textContent = stageCounts['自主点检'].toLocaleString();
+      document.getElementById(`${productLine}-stage-finish`).textContent = stageCounts['完工检验'].toLocaleString();
+      document.getElementById(`${productLine}-stage-debug`).textContent = stageCounts['调试检验'].toLocaleString();
+      document.getElementById(`${productLine}-stage-site`).textContent = stageCounts['现场'].toLocaleString();
+      
+      // 过滤掉月度总产量记录，用于显示明细数据
+      let displayData = data.filter(d => d.defectType !== '月度总产量');
+      
+      // 全序：按不良类型汇总数据（避免不同工序的相同不良类型重复显示）
+      if (process === 'all') {
+        const grouped = {};
+        displayData.forEach(d => {
+          if (!grouped[d.defectType]) {
+            grouped[d.defectType] = { 
+              ...d, 
+              quantity: 0,
+              stage: '-' // 全序汇总时不显示具体阶段
+            };
+          }
+          grouped[d.defectType].quantity += d.quantity;
+        });
+        displayData = Object.values(grouped);
+      }
+      
+      // 更新图表
+      updateDefectChart(productLine, displayData, totals);
+      
+      // 更新TOP不良
+      updateTopDefects(productLine, displayData, defects);
+      
+      // 更新数据表
+      updateDefectTable(productLine, displayData, totals, defects);
+    }
+
+    // 构建环形图通用 options（含数据标签）
+    function buildDoughnutOptions(colors) {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              color: '#e0e0e0',
+              padding: 16,
+              font: { size: 12 },
+              boxWidth: 14,
+              boxHeight: 14
+            }
+          },
+          datalabels: {
+            display: function(context) {
+              // 只显示占比 >= 3% 的扇区标签，避免太小的扇区重叠
+              const total = context.dataset.data.reduce((a, b) => a + b, 0);
+              return total > 0 && (context.dataset.data[context.dataIndex] / total) >= 0.03;
+            },
+            formatter: function(value, context) {
+              const total = context.dataset.data.reduce((a, b) => a + b, 0);
+              const pct = total > 0 ? (value / total * 100).toFixed(1) : '0.0';
+              return value + '\n' + pct + '%';
+            },
+            color: '#ffffff',
+            font: { weight: 'bold', size: 11 },
+            textAlign: 'center',
+            // 将标签渲染在扇区内
+            anchor: 'center',
+            align: 'center',
+            // 文字背景，增强可读性
+            backgroundColor: function(context) {
+              const color = context.dataset.backgroundColor[context.dataIndex];
+              if (!color) return 'rgba(0,0,0,0.45)';
+              // 将 hex 颜色转为半透明 rgba
+              if (color.startsWith('#')) {
+                const r = parseInt(color.slice(1, 3), 16);
+                const g = parseInt(color.slice(3, 5), 16);
+                const b = parseInt(color.slice(5, 7), 16);
+                return `rgba(${r},${g},${b},0.55)`;
+              }
+              return color.replace(/[^,]+(?=\))/, '0.55');
+            },
+            borderRadius: 4,
+            padding: { top: 3, bottom: 3, left: 5, right: 5 }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                const pct = total > 0 ? (context.parsed / total * 100).toFixed(1) : '0.0';
+                return ` ${context.label}：${context.parsed} 件 (${pct}%)`;
+              }
+            }
+          }
+        }
+      };
+    }
+
+    // 更新不良分布图
+    function updateDefectChart(productLine, data, total) {
+      const ctx = document.getElementById(`${productLine}-defect-chart`).getContext('2d');
+      const colors = productLine === 'electrical' ? CHART_COLORS.slice(0, 3) : CHART_COLORS.slice(2, 5);
+      const bgColors = data.map((_, i) => colors[i % colors.length]);
+
+      const chartData = {
+        labels: data.map(d => d.defectType),
+        datasets: [{
+          data: data.map(d => d.quantity),
+          backgroundColor: bgColors,
+          borderColor: '#141824',
+          borderWidth: 3
+        }]
+      };
+
+      if (productLine === 'electrical') {
+        if (electricalChart) electricalChart.destroy();
+        electricalChart = new Chart(ctx, {
+          type: 'doughnut',
+          data: chartData,
+          options: buildDoughnutOptions(bgColors),
+          plugins: [ChartDataLabels]
+        });
+      } else {
+        if (pcbChart) pcbChart.destroy();
+        pcbChart = new Chart(ctx, {
+          type: 'doughnut',
+          data: chartData,
+          options: buildDoughnutOptions(bgColors),
+          plugins: [ChartDataLabels]
+        });
+      }
+    }
+
+    // 更新TOP不良显示
+    function updateTopDefects(productLine, data, totalDefects) {
+      const container = document.getElementById(`${productLine}-top-defects`);
+      // 过滤掉月度总产量记录
+      const filteredData = data.filter(d => d.defectType !== '月度总产量');
+      const sorted = [...filteredData].sort((a, b) => b.quantity - a.quantity).slice(0, 3);
+      const colors = ['text-neon-cyan', 'text-neon-purple', 'text-neon-green'];
+      const bgColors = ['bg-neon-cyan/20', 'bg-neon-purple/20', 'bg-neon-green/20'];
+      
+      container.innerHTML = sorted.map((d, i) => {
+        const rate = totalDefects > 0 ? (d.quantity / totalDefects * 100).toFixed(1) : 0;
+        return `
+          <div class="flex items-center gap-4 p-4 rounded-lg ${bgColors[i]}">
+            <div class="w-8 h-8 rounded-full ${bgColors[i]} flex items-center justify-center font-bold ${colors[i]}">${i + 1}</div>
+            <div class="flex-1">
+              <p class="font-semibold">${d.defectType}</p>
+              <p class="text-sm text-gray-400">${d.quantity} 件</p>
+            </div>
+            <div class="text-right">
+              <p class="text-xl font-mono font-bold ${colors[i]}">${rate}%</p>
+              <p class="text-xs text-gray-400">占比</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 更新数据表
+    function updateDefectTable(productLine, data, total, totalDefects) {
+      const tbody = document.getElementById(`${productLine}-defect-table`);
+      
+      tbody.innerHTML = data.map((d, i) => {
+        const rate = total > 0 ? (d.quantity / total * 100).toFixed(2) : 0;
+        const percent = totalDefects > 0 ? (d.quantity / totalDefects * 100).toFixed(1) : 0;
+        
+        return `
+          <tr class="border-b border-dark-border/50 hover:bg-white/5 transition-colors">
+            <td class="py-4 px-4 font-medium text-gray-300">${i + 1}</td>
+            <td class="py-4 px-4 font-medium">${d.defectType}</td>
+            <td class="py-4 px-4 font-medium text-gray-300">${d.stage || '-'}</td>
+            <td class="py-4 px-4 text-right font-mono text-neon-red">${d.quantity}</td>
+            <td class="py-4 px-4 text-right font-mono text-neon-purple">${percent}%</td>
+            <td class="py-4 px-4 text-right font-mono text-neon-orange">${rate}%</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 导出数据 - 专业样式美化版
+    function exportData() {
+      const wb = XLSX.utils.book_new();
+      const stages = ['自主点检', '完工检验', '调试检验', '现场'];
+      const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+
+      // ====================== 月度总产量汇总表 ======================
+      const summaryAOA = buildSummaryAOA(allData.electrical, allData.pcb);
+      const summaryWs = XLSX.utils.aoa_to_sheet(summaryAOA);
+      summaryWs['!cols'] = [
+        { wch: 12 },  // 月份列
+        { wch: 22 },  // 电气装配月度总产量列
+        { wch: 18 }   // PCB月度总产量列
+      ];
+      summaryWs['!freeze'] = { xSplit: 0, ySplit: 1 };
+
+      // 汇总表样式
+      for (let r = 0; r < summaryAOA.length; r++) {
+        for (let c = 0; c < 3; c++) {
+          const cellRef = XLSX.utils.encode_cell({ r: r, c: c });
+          if (!summaryWs[cellRef]) continue;
+
+          if (r === 0) {
+            // 表头行：深蓝底白字
+            summaryWs[cellRef].s = {
+              fill: { patternType: 'solid', fgColor: { rgb: 'FF1A365D' } },
+              font: { color: { rgb: 'FFFFFFFF' }, bold: true, sz: 12 },
+              alignment: { horizontal: 'center', vertical: 'center' },
+              border: {
+                top: { style: 'medium', color: { rgb: 'FF2B4C8C' } },
+                bottom: { style: 'medium', color: { rgb: 'FF2B4C8C' } },
+                left: { style: 'thin', color: { rgb: 'FFB0BEC5' } },
+                right: { style: 'thin', color: { rgb: 'FFB0BEC5' } }
+              }
+            };
+          } else {
+            // 数据行：斑马条纹 + 月份颜色
+            const monthColors = ['FFF3E0', 'FFF8E1', 'FFFDE7', 'E8F5E9', 'E0F7FA', 'E8EAF6', 'FCE4EC', 'EDE7F6', 'FBE9E7', 'FFF3E0', 'F1F8E9', 'E0F2F1'];
+            const rowColor = monthColors[(r - 1) % 12] || 'FFFFFFFF';
+            summaryWs[cellRef].s = {
+              fill: { patternType: 'solid', fgColor: { rgb: rowColor } },
+              font: { color: { rgb: 'FF1A237E' }, bold: c === 0, sz: 11 },
+              alignment: { horizontal: 'center', vertical: 'center' },
+              border: {
+                top: { style: 'thin', color: { rgb: 'FF90CAF9' } },
+                bottom: { style: 'thin', color: { rgb: 'FF90CAF9' } },
+                left: { style: 'thin', color: { rgb: 'FFB0BEC5' } },
+                right: { style: 'thin', color: { rgb: 'FFB0BEC5' } }
+              }
+            };
+          }
+        }
+      }
+
+      XLSX.utils.book_append_sheet(wb, summaryWs, '月度总产量汇总');
+
+      // ====================== 电气装配产线矩阵表 ======================
+      if (allData.electrical.length > 0) {
+        const aoa = buildMatrixAOA(allData.electrical, processConfig.electrical, stages, months);
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+        ws['!cols'] = [
+          { wch: 8 },   // 序号列
+          { wch: 28 }   // 不良类型列
+        ].concat(Array.from({ length: 48 }, () => ({ wch: 11 })));
+
+        ws['!merges'] = [
+          { s: { r: 0, c: 0 }, e: { r: 1, c: 0 } },
+          { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } }
+        ];
+        for (let m = 0; m < 12; m++) {
+          ws['!merges'].push({ s: { r: 0, c: 2 + m * 4 }, e: { r: 0, c: 2 + m * 4 + 3 } });
+        }
+        ws['!freeze'] = { xSplit: 2, ySplit: 2 };
+
+        applyMatrixStyles(ws, aoa, 'electrical');
+
+        XLSX.utils.book_append_sheet(wb, ws, '电气装配产线');
+      }
+
+      // ====================== PCB产线矩阵表 ======================
+      if (allData.pcb.length > 0) {
+        const aoa = buildMatrixAOA(allData.pcb, processConfig.pcb, stages, months);
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+        ws['!cols'] = [
+          { wch: 8 },
+          { wch: 28 }
+        ].concat(Array.from({ length: 48 }, () => ({ wch: 11 })));
+
+        ws['!merges'] = [
+          { s: { r: 0, c: 0 }, e: { r: 1, c: 0 } },
+          { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } }
+        ];
+        for (let m = 0; m < 12; m++) {
+          ws['!merges'].push({ s: { r: 0, c: 2 + m * 4 }, e: { r: 0, c: 2 + m * 4 + 3 } });
+        }
+        ws['!freeze'] = { xSplit: 2, ySplit: 2 };
+
+        applyMatrixStyles(ws, aoa, 'pcb');
+
+        XLSX.utils.book_append_sheet(wb, ws, 'PCB产线');
+      }
+
+      if (wb.SheetNames.length === 0) {
+        alert('没有可导出的数据');
+        return;
+      }
+
+      try {
+        // 使用 array 类型（替代已废弃的 binary）
+        const wbout = XLSX.write(wb, {
+          bookType: 'xlsx',
+          bookSST: false,
+          type: 'array',
+          cellStyles: true
+        });
+        
+        // 直接使用 Uint8Array 创建 Blob
+        const blob = new Blob([new Uint8Array(wbout)], { type: 'application/octet-stream' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `质量数据分析_${new Date().toLocaleDateString('zh-CN').replace(/\//g, '-')}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (error) {
+        console.error('[导出日志] 导出失败:', error);
+        alert('导出失败，请检查浏览器控制台获取详细信息');
+      }
+    }
+
+    // ====================== 矩阵表样式美化函数 ======================
+    function applyMatrixStyles(ws, aoa, productLine) {
+      const stages = ['自主点检', '完工检验', '调试检验', '现场'];
+
+      // 月份配色方案（12种专业配色，渐变风格）
+      const monthHeaderColors = [
+        'FF1565C0', // 1月 深蓝
+        'FF0277BD', // 2月 蓝色
+        'FF00838F', // 3月 青色
+        'FF00695C', // 4月 深绿
+        'FF2E7D32', // 5月 绿色
+        'FF558B2F', // 6月 浅绿
+        'FFF57F17', // 7月 深橙
+        'FFE65100', // 8月 橙色
+        'FF6A1B9A', // 9月 深紫
+        'FF7B1FA2', // 10月 紫色
+        'FFC2185B', // 11月 粉红
+        'FFAD1457'  // 12月 深粉
+      ];
+
+      // 月份浅色背景（数据行）
+      const monthRowColors = [
+        'FFE3F2FD', // 1月 浅蓝
+        'FFE1F5FE', // 2月 浅青蓝
+        'FFE0F7FA', // 3月 浅青
+        'FFE0F2F1', // 4月 浅绿青
+        'FFE8F5E9', // 5月 浅绿
+        'FFF1F8E9', // 6月 浅浅绿
+        'FFFFF8E1', // 7月 浅橙
+        'FFFFF3E0', // 8月 浅深橙
+        'FFF3E5F5', // 9月 浅紫
+        'FFEDE7F6', // 10月 浅粉紫
+        'FFFCE4EC', // 11月 浅粉
+        'FFF8BBD0'  // 12月 浅深粉
+      ];
+
+      // 阶段子表头配色（4种，逐月循环）
+      const stageHeaderColors = [
+        'FF1E88E5', // 自主点检 - 天蓝
+        'FF8E24AA', // 完工检验 - 紫色
+        'FF00ACC1', // 调试检验 - 青色
+        'FF43A047'  // 现场 - 绿色
+      ];
+
+      // 工序列背景色（按工序分组）
+      const processRowBg = ['FFFEF9E7', 'FFFFF3E0', 'FFE8F5E9', 'FFFCE4EC'];
+
+      // 第1行：月份大表头
+      for (let c = 0; c < aoa[0].length; c++) {
+        const cellRef = XLSX.utils.encode_cell({ r: 0, c: c });
+        if (!ws[cellRef]) continue;
+
+        const monthIdx = Math.floor((c - 2) / 4);
+        const headerColor = c < 2 ? 'FF1A365D' : (monthIdx >= 0 && monthIdx < 12 ? monthHeaderColors[monthIdx] : 'FF37474F');
+
+        ws[cellRef].s = {
+          fill: { patternType: 'solid', fgColor: { rgb: headerColor } },
+          font: { color: { rgb: 'FFFFFFFF' }, bold: true, sz: 12 },
+          alignment: { horizontal: 'center', vertical: 'center' },
+          border: {
+            top: { style: 'medium', color: { rgb: 'FF263238' } },
+            bottom: { style: 'medium', color: { rgb: 'FF263238' } },
+            left: { style: 'thin', color: { rgb: 'FF78909C' } },
+            right: { style: 'thin', color: { rgb: 'FF78909C' } }
+          }
+        };
+      }
+
+      // 第2行：阶段子表头
+      for (let c = 0; c < aoa[1].length; c++) {
+        const cellRef = XLSX.utils.encode_cell({ r: 1, c: c });
+        if (!ws[cellRef]) continue;
+
+        const stageIdx = (c - 2) >= 0 ? (c - 2) % 4 : -1;
+        const stageColor = c < 2 ? 'FF263238' : (stageIdx >= 0 ? stageHeaderColors[stageIdx] : 'FF455A64');
+
+        ws[cellRef].s = {
+          fill: { patternType: 'solid', fgColor: { rgb: stageColor } },
+          font: { color: { rgb: 'FFFFFFFF' }, bold: true, sz: 10 },
+          alignment: { horizontal: 'center', vertical: 'center' },
+          border: {
+            top: { style: 'medium', color: { rgb: 'FF263238' } },
+            bottom: { style: 'medium', color: { rgb: 'FF263238' } },
+            left: { style: 'thin', color: { rgb: 'FF78909C' } },
+            right: { style: 'thin', color: { rgb: 'FF78909C' } }
+          }
+        };
+      }
+
+      // 数据行：斑马条纹 + 月份颜色 + 不良高亮
+      for (let r = 2; r < aoa.length; r++) {
+        const defectType = String(aoa[r] && aoa[r][1] || '').trim();
+        const isOther = defectType === '其他';
+        const rowIdx = r - 2;
+
+        for (let c = 0; c < aoa[r].length; c++) {
+          const cellRef = XLSX.utils.encode_cell({ r: r, c: c });
+          if (!ws[cellRef]) continue;
+
+          const monthIdx = Math.floor((c - 2) / 4);
+          const stageIdx = (c - 2) >= 0 ? (c - 2) % 4 : -1;
+          const val = aoa[r][c];
+
+          let bgColor, fontColor, fontBold = false;
+
+          if (c < 2) {
+            // 不良类型列：工序分组背景色
+            bgColor = isOther ? 'FFFFCDD2' : processRowBg[rowIdx % 4];
+            fontColor = isOther ? 'FFB71C1C' : 'FF1A237E';
+            fontBold = isOther;
+          } else {
+            // 数据列：月份浅色背景
+            bgColor = isOther ? 'FFFFEBEE' : (monthRowColors[monthIdx] || 'FFFFFFFF');
+            fontColor = 'FF1A237E';
+          }
+
+          // 不良数值高亮：有不良数值的单元格用醒目颜色
+          if (c >= 2 && val > 0) {
+            const defectLevel = val >= 20 ? 'FFD32F2F' : val >= 10 ? 'FFF57C00' : val >= 5 ? 'FFFBC02D' : 'FF1976D2';
+            bgColor = val >= 20 ? 'FFFFCDD2' : val >= 10 ? 'FFFFE0B2' : val >= 5 ? 'FFFFF9C4' : 'FFDCEDC8';
+            fontColor = defectLevel;
+            fontBold = true;
+          }
+
+          ws[cellRef].s = {
+            fill: { patternType: 'solid', fgColor: { rgb: bgColor } },
+            font: { color: { rgb: fontColor }, bold: fontBold, sz: 10 },
+            alignment: { horizontal: 'center', vertical: 'center' },
+            border: {
+              top: { style: isOther ? 'medium' : 'thin', color: { rgb: isOther ? 'FFEF9A9A' : 'FFB0BEC5' } },
+              bottom: { style: isOther ? 'medium' : 'thin', color: { rgb: isOther ? 'FFEF9A9A' : 'FFB0BEC5' } },
+              left: { style: 'thin', color: { rgb: 'FF90A4AE' } },
+              right: { style: 'thin', color: { rgb: 'FF90A4AE' } }
+            }
+          };
+        }
+      }
+    }
+
+    // 构建矩阵格式AOA数组（不含总量列）
+    function buildMatrixAOA(dataList, processConf, stages, months) {
+      const defectTypes = [];
+      Object.keys(processConf).forEach(key => {
+        processConf[key].defects.forEach(defect => {
+          defectTypes.push({ process: key, defectType: defect });
+        });
+      });
+
+      const lookup = {};
+      dataList.forEach(record => {
+        const key = record.process + '|' + record.defectType + '|' + (record.stage || '');
+        lookup[key] = (lookup[key] || 0) + (record.quantity || 0);
+      });
+
+      const row1 = ['序号', '不良类型'];
+      months.forEach(m => row1.push(m, '', '', ''));
+
+      const row2 = ['', ''];
+      for (let m = 0; m < 12; m++) {
+        stages.forEach(s => row2.push(s));
+      }
+
+      const rows = [row1, row2];
+      defectTypes.forEach((item, idx) => {
+        const row = [idx + 1, item.defectType];
+        for (let m = 0; m < 12; m++) {
+          stages.forEach(stage => {
+            const key = item.process + '|' + item.defectType + '|' + stage;
+            row.push(lookup[key] || 0);
+          });
+        }
+        rows.push(row);
+      });
+
+      return rows;
+    }
+
+    // 构建月度总量汇总AOA数组
+    function buildSummaryAOA(electricalData, pcbData) {
+      const electricalMonthTotals = {};
+      const pcbMonthTotals = {};
+
+      for (let m = 1; m <= 12; m++) {
+        const monthKey = String(m).padStart(2, '0');
+        electricalMonthTotals[monthKey] = 0;
+        pcbMonthTotals[monthKey] = 0;
+      }
+
+      // 优先使用月度总产量记录（total字段）
+      electricalData.forEach(record => {
+        const month = record.month ? record.month.split('-')[1] : null;
+        if (!month) return;
+        if (record.defectType === '月度总产量') {
+          electricalMonthTotals[month] = record.total || 0;
+        }
+      });
+
+      pcbData.forEach(record => {
+        const month = record.month ? record.month.split('-')[1] : null;
+        if (!month) return;
+        if (record.defectType === '月度总产量') {
+          pcbMonthTotals[month] = record.total || 0;
+        }
+      });
+
+      const rows = [
+        ['月份', '电气装配月度总产量', 'PCB月度总产量']
+      ];
+
+      for (let m = 1; m <= 12; m++) {
+        const monthKey = String(m).padStart(2, '0');
+        rows.push([
+          monthKey + '月',
+          electricalMonthTotals[monthKey],
+          pcbMonthTotals[monthKey]
+        ]);
+      }
+
+      return rows;
+    }
+
+    // 清空数据
+    function clearData() {
+      if (confirm('确定要清空所有数据吗？')) {
+        allData.electrical = [];
+        allData.pcb = [];
+        rawTableData.monthlySummary = [];
+        rawTableData.electrical = [];
+        rawTableData.pcb = [];
+        // 清除localStorage中的数据
+        localStorage.removeItem('qualityData');
+        localStorage.removeItem('lastSaveTime');
+        updateDashboard();
+        updateDataTables();
+        document.getElementById('exportBtn').disabled = true;
+        document.getElementById('lastSaveTime').textContent = '未保存';
+        alert('数据已清空');
+      }
+    }
+
+    // 保存数据到localStorage（带提示）
+    function saveData() {
+      saveDataSilent();
+      alert('数据保存成功！');
+    }
+
+    // 保存数据到localStorage（静默模式，不弹提示）
+    function saveDataSilent() {
+      try {
+        const data = {
+          electrical: allData.electrical || [],
+          pcb: allData.pcb || []
+        };
+        localStorage.setItem('qualityData', JSON.stringify(data));
+        const now = new Date();
+        const timeStr = now.toLocaleString('zh-CN', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+        localStorage.setItem('lastSaveTime', timeStr);
+        const saveTimeEl = document.getElementById('lastSaveTime');
+        if (saveTimeEl) {
+          saveTimeEl.textContent = timeStr;
+        }
+        return true;
+      } catch (error) {
+        console.error('[保存日志] 保存失败:', error);
+        return false;
+      }
+    }
+
+    // 从localStorage加载数据
+    function loadData() {
+      const savedData = localStorage.getItem('qualityData');
+      if (savedData) {
+        try {
+          const parsed = JSON.parse(savedData);
+          // 确保数据结构完整
+          return {
+            electrical: Array.isArray(parsed.electrical) ? parsed.electrical : [],
+            pcb: Array.isArray(parsed.pcb) ? parsed.pcb : []
+          };
+        } catch (e) {
+          console.error('加载数据失败:', e);
+          return { electrical: [], pcb: [] };
+        }
+      }
+      return { electrical: [], pcb: [] };
+    }
+
+    // 更新保存时间显示
+    function updateSaveTime() {
+      const savedTime = localStorage.getItem('lastSaveTime');
+      if (savedTime) {
+        document.getElementById('lastSaveTime').textContent = savedTime;
+      } else {
+        document.getElementById('lastSaveTime').textContent = '未保存';
+      }
+    }
+
+    /*
+     * ============================================================
+     * 腾讯文档代理集成 — 强制安全规则
+     * ============================================================
+     *
+     * 本地模式数据流：腾讯文档云端 → MCP连接器 → data_cache.json → proxy_server.py → HTML
+     * 云端模式数据流：腾讯文档云端 → 云端代理(Railway) → MCP HTTP → HTML
+     *
+     * 规则 1（硬约束）：网页端只读取腾讯文档数据，严禁任何写入/修改/删除操作。
+     *    ├─ 允许：GET /api/status   → 查询代理和缓存状态
+     *    ├─ 允许：GET /api/data     → 获取所有子表数据（多sheet JSON）
+     *    ├─ 允许：GET /api/sheets   → 获取子表列表
+     *    └─ 例外：POST /api/config  → 保存本地代理配置（不涉及腾讯文档内容）
+     *
+     * 规则 2（硬约束）：所有代理请求必须经过 safeProxyFetch() 守卫。
+     *    任何绕过守卫的 fetch(PROXY_BASE) 调用均视为违规。
+     *
+     * 规则 3（硬约束）：禁止使用 PUT / PATCH / DELETE 方法访问代理。
+     *    违反即拦截，显示错误提示。
+     *
+     * 规则 4（硬约束）：网页端不直接调用腾讯文档 API，所有通信走代理。
+     *
+     * 修改前请三思：这些规则保护的是腾讯文档源数据安全。
+     * ============================================================
+     */
+    // ============================================================
+    // 代理配置
+    // 本地模式: const PROXY_BASE = 'http://localhost:8765';
+    // 云端模式: const PROXY_BASE = 'https://你的域名';
+    // ============================================================
+    const PROXY_BASE = 'https://web-production-eed1a.up.railway.app';  // ← Railway 云端代理
+    const PROXY_AUTH = { user: 'admin', pass: '700135' };  // ← 云端代理密码（Railway 环境变量中设置）
+    const IS_CLOUD_PROXY = !PROXY_BASE.includes('localhost');
+
+    // 安全请求守卫：拦截非法写入操作
+    function safeProxyFetch(path, options = {}) {
+      const method = (options.method || 'GET').toUpperCase();
+      const ALLOWED_WRITE_PATHS = ['/api/config'];
+
+      // PUT / PATCH / DELETE → 直接拦截
+      if (['PUT', 'PATCH', 'DELETE'].includes(method)) {
+        showToast('⛔ 安全拦截：禁止写入腾讯文档数据', 'error');
+        console.error('[安全守卫] 拦截非法请求:', method, path);
+        return Promise.reject(new Error('安全策略禁止写入操作'));
+      }
+
+      // POST → 检查是否在允许列表中
+      if (method === 'POST' && !ALLOWED_WRITE_PATHS.includes(path)) {
+        showToast('⛔ 安全拦截：未知的写入路径', 'error');
+        console.error('[安全守卫] 拦截未知POST:', path);
+        return Promise.reject(new Error('安全策略禁止未授权的写入'));
+      }
+
+      // 云端代理：添加 Basic Auth 请求头
+      const fetchOptions = { ...options };
+      if (IS_CLOUD_PROXY && PROXY_AUTH.user) {
+        const auth = btoa(`${PROXY_AUTH.user}:${PROXY_AUTH.pass}`);
+        fetchOptions.headers = {
+          ...(fetchOptions.headers || {}),
+          'Authorization': `Basic ${auth}`
+        };
+      }
+
+      return fetch(`${PROXY_BASE}${path}`, fetchOptions);
+    }
+
+    // Toast 提示
+    function showToast(message, type = 'info') {
+      const colors = { success: '#22c55e', error: '#ef4444', info: '#00d4ff', warn: '#f59e0b' };
+      const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle', warn: 'fa-exclamation-triangle' };
+      const toast = document.createElement('div');
+      toast.innerHTML = `<i class="fa ${icons[type] || icons.info} mr-2"></i>${message}`;
+      Object.assign(toast.style, {
+        position: 'fixed', top: '20px', right: '20px', zIndex: '9999',
+        padding: '12px 20px', borderRadius: '10px', color: '#fff',
+        background: colors[type] || colors.info,
+        fontFamily: 'Inter, sans-serif', fontSize: '14px', fontWeight: '500',
+        boxShadow: `0 4px 20px ${colors[type]}44`,
+        animation: 'fadeInUp 0.3s ease'
+      });
+      document.body.appendChild(toast);
+      setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; }, 2500);
+      setTimeout(() => toast.remove(), 2800);
+    }
+
+    // 代理连接尝试次数计数器
+    let proxyRetryCount = 0;
+    const MAX_PROXY_RETRIES = 3;
+
+    // 检查代理服务状态
+    async function checkProxyStatus() {
+      const dot = document.getElementById('proxyDot');
+      const text = document.getElementById('proxyStatusText');
+      const retryBtn = document.getElementById('retryProxyBtn');
+      if (!dot || !text) return;
+
+      try {
+        const resp = await safeProxyFetch('/api/status', { signal: AbortSignal.timeout(3000) });
+        const data = await resp.json();
+        proxyRetryCount = 0; // 连接成功，重置计数
+        if (retryBtn) retryBtn.classList.add('hidden');
+
+        if (data.configured && data.cache_available) {
+          dot.className = 'w-2 h-2 rounded-full bg-green-500 inline-block';
+          text.textContent = data.cache_valid
+            ? `✅ 在线 · 缓存有效 (${data.sheet_count}个子表)`
+            : `⚠️ 在线 · 缓存过期 (${data.cache_age_minutes || '?'}分钟)`;
+          text.className = data.cache_valid ? 'text-green-400' : 'text-yellow-400';
+          if (data.cache_valid) {
+            // 如果已有缓存数据，只更新状态，不重复自动拉取
+            if (allData.electrical.length === 0 && allData.pcb.length === 0) {
+              showToast('腾讯文档缓存有效，自动拉取数据...', 'info');
+              await fetchFromProxy();
+            }
+          }
+        } else if (data.configured) {
+          dot.className = 'w-2 h-2 rounded-full bg-yellow-500 inline-block';
+          text.textContent = '⚠️ ' + (data.error || (IS_CLOUD_PROXY ? '云端代理缓存缺失，请点击拉取数据' : '缓存缺失，需通过 MCP 刷新'));
+          text.className = 'text-yellow-400';
+          text.title = IS_CLOUD_PROXY
+            ? '云端代理已连接，但尚未拉取到腾讯文档数据，请点击「拉取数据」按钮'
+            : '需要通过 WorkBuddy「腾讯文档」MCP 连接器刷新 data_cache.json';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-yellow-500 inline-block';
+          text.textContent = '⚠️ 代理已连接，待配置数据源';
+          text.className = 'text-yellow-400';
+        }
+      } catch (e) {
+        proxyRetryCount++;
+        dot.className = 'w-2 h-2 rounded-full bg-red-500 inline-block';
+        text.textContent = '❌ 代理服务未连接';
+        text.className = 'text-red-400';
+        if (IS_CLOUD_PROXY) {
+          text.title = `无法连接到云端代理 ${PROXY_BASE}，请确认：\n1. Railway 服务已部署且运行中\n2. 域名正确（PROXY_BASE 配置）\n3. 账号密码正确（PROXY_AUTH 配置）`;
+        } else {
+          text.title = `无法连接到 ${PROXY_BASE}，请确认：\n1. proxy_server.py 已启动\n2. 端口 8765 未被占用\n3. 防火墙未拦截本地连接`;
+        }
+        if (retryBtn && proxyRetryCount < MAX_PROXY_RETRIES) {
+          retryBtn.classList.remove('hidden');
+        }
+        // ===== 代理不可用时，尝试降级加载本地 data_cache.json =====
+        const localOk = await tryLoadLocalCache(true);
+        if (!localOk && allData.electrical.length === 0 && allData.pcb.length === 0) {
+          showToast('代理和本地缓存均不可用，请导入 Excel 或检查代理配置', 'warn');
+        }
+      }
+    }
+
+    // 手动重试代理连接
+    async function retryProxyConnect() {
+      const retryBtn = document.getElementById('retryProxyBtn');
+      if (retryBtn) {
+        retryBtn.textContent = '连接中...';
+        retryBtn.disabled = true;
+      }
+      await checkProxyStatus();
+      if (retryBtn) {
+        retryBtn.textContent = '重新连接';
+        retryBtn.disabled = false;
+      }
+    }
+
+    // 从代理拉取数据（支持多 sheet 格式）
+    // 优先级：代理 API → 同目录 data_cache.json → 提示用户手动导入
+    async function fetchFromProxy() {
+      const btn = document.getElementById('proxyFetchBtn');
+      if (!btn) return;
+      const origHTML = btn.innerHTML;
+      btn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i>拉取中...';
+      btn.disabled = true;
+      try {
+        const resp = await safeProxyFetch('/api/data', { signal: AbortSignal.timeout(90000) });
+        if (!resp.ok) {
+          const errData = await resp.json().catch(() => ({}));
+          const errMsg = errData.message || `HTTP ${resp.status}`;
+          let hint = '';
+          if (resp.status === 401) hint = '\n💡 提示：认证失败，请检查代理账号密码配置';
+          else if (resp.status === 404) hint = '\n💡 提示：云端代理接口不存在，请确认 Railway 服务正常';
+          else if (resp.status === 500) hint = '\n💡 提示：云端代理服务器内部错误，请检查 Railway 日志';
+          else if (resp.status === 0 || resp.status === 503) {
+            if (IS_CLOUD_PROXY) {
+              hint = '\n💡 提示：云端代理可能未启动，请检查 Railway 部署状态';
+            } else {
+              hint = '\n💡 提示：代理服务可能未启动，请运行 start_proxy.bat';
+            }
+          }
+          throw new Error(errMsg + hint);
+        }
+        const respData = await resp.json();
+        processResponseData(respData);
+        const dot = document.getElementById('proxyDot');
+        const text = document.getElementById('proxyStatusText');
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-green-500 inline-block';
+        if (text) { text.textContent = '✅ 在线 · 数据已拉取'; text.className = 'text-green-400'; }
+      } catch (e) {
+        console.warn('[代理] 拉取失败，尝试本地缓存:', e.message);
+        // ===== 降级方案1：尝试直接读取同目录下的 data_cache.json =====
+        const localLoaded = await tryLoadLocalCache(true);
+        if (!localLoaded) {
+          const errMsg = e.message || '未知错误';
+          showToast(`拉取失败：${errMsg}`, 'error');
+          const text = document.getElementById('proxyStatusText');
+          if (text) {
+            text.textContent = '❌ 数据拉取失败，点击"查看详情"了解原因';
+            text.className = 'text-red-400';
+          }
+        }
+      } finally {
+        btn.innerHTML = origHTML;
+        btn.disabled = false;
+      }
+    }
+
+    // 处理返回数据（代理或本地缓存通用）
+    function processResponseData(respData) {
+      if (respData.sheets && typeof respData.sheets === 'object') {
+        const sheetNames = [];
+        const sheets = {};
+        Object.entries(respData.sheets).forEach(([id, sheet]) => {
+          const name = sheet.name || id;
+          sheetNames.push(name);
+          sheets[name] = XLSX.utils.aoa_to_sheet(sheet.rows || []);
+        });
+        const workbook = { SheetNames: sheetNames, Sheets: sheets };
+        processImportedData(workbook);
+        const summary = respData.summary || {};
+        showToast(`✅ 数据加载成功！(${summary.totalSheets || sheetNames.length}个子表)`, 'success');
+      } else if (respData.rows && Array.isArray(respData.rows)) {
+        const ws = XLSX.utils.aoa_to_sheet(respData.rows);
+        const workbook = { SheetNames: ['Sheet1'], Sheets: { Sheet1: ws } };
+        processImportedData(workbook);
+        showToast('✅ 数据加载成功！', 'success');
+      } else {
+        throw new Error('返回数据格式不正确（未找到 sheets 或 rows 字段）');
+      }
+      saveDataSilent();
+      updateDashboard();
+      updateDataTables();
+      updateSaveTime();
+      const exportBtn = document.getElementById('exportBtn');
+      if (exportBtn) exportBtn.disabled = false;
+    }
+
+    // 降级方案：直接加载同目录下的 data_cache.json（无需代理）
+    // 降级方案：直接加载同目录下的 data_cache.json（无需代理）
+    // silent=true 时不弹 toast（用于按钮触发时的静默降级）
+    async function tryLoadLocalCache(silent = false) {
+      try {
+        const resp = await fetch('data_cache.json', { signal: AbortSignal.timeout(5000) });
+        if (!resp.ok) return false;
+        const data = await resp.json();
+        processResponseData(data);
+        const dot = document.getElementById('proxyDot');
+        const text = document.getElementById('proxyStatusText');
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-yellow-500 inline-block';
+        if (text) { text.textContent = '⚠️ 离线模式 · 已加载本地缓存'; text.className = 'text-yellow-400'; }
+        if (!silent) showToast('⚠️ 代理不可用，已加载本地 data_cache.json', 'warn');
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // 显示代理配置弹窗（查看缓存状态 + 诊断信息）
+    function showProxyConfig() {
+      const modal = document.getElementById('proxyConfigModal');
+      if (!modal) return;
+      modal.style.display = 'flex';
+      // 加载当前状态
+      const statusEl = document.getElementById('proxyCacheStatus');
+      if (!statusEl) return;
+      statusEl.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i>加载中...';
+      safeProxyFetch('/api/status').then(r => r.json()).then(d => {
+        if (d.cache_available) {
+          const validText = d.cache_valid ? '✅ 缓存有效' : '⚠️ 缓存已过期';
+          statusEl.innerHTML = `
+            <div style="color:#22c55e; margin-bottom:6px;">${validText}</div>
+            <div style="font-size:12px; color:#9ca3af;">
+              数据更新于: ${d.updated_at || '未知'}<br>
+              缓存年龄: ${d.cache_age_minutes !== null ? d.cache_age_minutes + ' 分钟' : '未知'}<br>
+              TTL: ${d.cache_ttl_minutes} 分钟 | 子表数: ${d.sheet_count}<br>
+              数据源: ${d.data_source || 'MCP连接器'}
+            </div>
+            <div style="margin-top:10px; padding:8px; background:rgba(0,212,255,0.1); border-radius:6px; font-size:11px; color:#00d4ff;">
+              ${IS_CLOUD_PROXY
+                ? '💡 数据通过云端代理（Railway）实时拉取腾讯文档。<br>如需刷新，请点击"拉取数据"按钮或访问云端代理的 /api/refresh 接口。'
+                : '💡 数据通过 WorkBuddy「腾讯文档」MCP 连接器自动刷新。<br>如需更新缓存，请在 WorkBuddy 中运行刷新命令。'}
+            </div>`;
+          // 代理连接成功时启用刷新按钮
+          const refreshBtn = modal.querySelector('button[onclick="refreshProxyCache()"]');
+          if (refreshBtn) {
+            refreshBtn.disabled = false;
+            refreshBtn.style.opacity = '1';
+            refreshBtn.style.cursor = 'pointer';
+            refreshBtn.title = '';
+          }
+        } else {
+          statusEl.innerHTML = `
+            <div style="color:#ef4444; margin-bottom:6px;">❌ ${d.error || '缓存不可用'}</div>
+            <div style="margin-top:10px; padding:8px; background:rgba(245,158,11,0.15); border-radius:6px; font-size:11px; color:#f59e0b;">
+              ${IS_CLOUD_PROXY
+                ? '⚠️ 请确认 Railway 云端代理服务正常运行，且腾讯文档 MCP Token 配置正确'
+                : '⚠️ 请确保在 WorkBuddy 中连接了「腾讯文档」连接器并刷新了 data_cache.json'}
+            </div>
+            <div style="margin-top:6px; padding:8px; background:rgba(100,100,100,0.1); border-radius:6px; font-size:11px; color:#9ca3af;">
+              📋 诊断清单：<br>
+              ${IS_CLOUD_PROXY
+                ? '1. 确认 Railway 服务状态（Running）<br>2. 确认环境变量 MCP_TOKEN 配置正确<br>3. 确认腾讯文档 MCP Token 未过期<br>4. 确认域名和账号密码配置正确（PROXY_BASE, PROXY_AUTH）'
+                : '1. 确认 proxy_server.py 已启动（localhost:8765）<br>2. 确认 WorkBuddy 中「腾讯文档」MCP 已连接<br>3. 确认 data_cache.json 已生成且包含有效数据<br>4. 确认缓存文件路径配置正确'}
+            </div>`;
+        }
+      }).catch(e => {
+        statusEl.innerHTML = `
+          <div style="color:#ef4444; margin-bottom:8px;">❌ 无法连接到代理服务</div>
+          <div style="font-size:12px; color:#9ca3af; margin-bottom:8px;">
+            目标地址: ${PROXY_BASE}<br>
+            错误: ${e.message || '连接超时'}
+          </div>
+          ${IS_CLOUD_PROXY ? `
+          <div style="padding:10px; background:rgba(245,158,11,0.1); border-radius:8px; font-size:12px;">
+            <div style="color:#f59e0b; font-weight:600; margin-bottom:6px;">🔧 云端代理排查：</div>
+            <ol style="color:#d1d5db; padding-left:16px; margin:0; line-height:1.8;">
+              <li>登录 Railway 控制台，确认服务状态为 <b>Running</b></li>
+              <li>检查环境变量是否配置完整（MCP_TOKEN）</li>
+              <li>检查腾讯文档 MCP Token 是否过期</li>
+              <li>检查域名是否正确（PROXY_BASE 配置）</li>
+              <li>检查账号密码是否正确（PROXY_AUTH 配置）</li>
+            </ol>
+          </div>` : `
+          <div style="padding:10px; background:rgba(245,158,11,0.1); border-radius:8px; font-size:12px;">
+            <div style="color:#f59e0b; font-weight:600; margin-bottom:6px;">🔧 如何启动代理服务：</div>
+            <ol style="color:#d1d5db; padding-left:16px; margin:0; line-height:1.8;">
+              <li>找到项目目录下的 <code style="background:#1e2330; padding:1px 6px; border-radius:3px;">start_proxy.bat</code></li>
+              <li>双击运行（需要 Python 3.8+ 和依赖包）</li>
+              <li>等待终端显示 "代理服务已启动"</li>
+              <li>返回本页面，点击"重新连接"按钮</li>
+            </ol>
+          </div>`}
+          <div style="margin-top:8px; padding:8px; background:rgba(0,212,255,0.08); border-radius:6px; font-size:11px; color:#00d4ff;">
+            💡 <b>多种使用方式</b>：<br>
+            ${IS_CLOUD_PROXY
+              ? '① 云端代理 → 自动实时拉取腾讯文档数据<br>② 无需代理 → 将 data_cache.json 放在同目录自动加载<br>③ 离线模式 → 通过「导入数据」按钮上传 Excel 文件'
+              : '① 启动代理 → 自动拉取 data_cache.json<br>② 无需代理 → 将 data_cache.json 放在同目录自动加载<br>③ 离线模式 → 通过「导入数据」按钮上传 Excel 文件'}
+          </div>`;
+        // 代理未连接时禁用弹窗内的刷新按钮
+        const refreshBtn = modal.querySelector('button[onclick="refreshProxyCache()"]');
+        if (refreshBtn) {
+          refreshBtn.disabled = true;
+          refreshBtn.style.opacity = '0.5';
+          refreshBtn.style.cursor = 'not-allowed';
+          refreshBtn.title = IS_CLOUD_PROXY
+            ? '云端代理未连接，请检查 Railway 部署状态'
+            : '代理服务未连接，无法刷新';
+        }
+      });
+    }
+
+    // 隐藏配置弹窗
+    function hideProxyConfig() {
+      document.getElementById('proxyConfigModal').style.display = 'none';
+    }
+
+    // 刷新缓存（通过代理触发，实际刷新需在 WorkBuddy 中完成）
+    async function refreshProxyCache() {
+      const btn = event?.target;
+      const origText = btn?.textContent || '刷新数据';
+      if (btn) { btn.textContent = '刷新中...'; btn.disabled = true; }
+      try {
+        const resp = await safeProxyFetch('/api/data', { signal: AbortSignal.timeout(30000) });
+        if (resp.ok) {
+          const data = await resp.json();
+          const count = data.summary?.totalSheets || 0;
+          showToast(`✅ 缓存已刷新 (${count}个子表)`, 'success');
+          hideProxyConfig();
+          // 重新拉取并处理数据
+          await fetchFromProxy();
+        } else {
+          const errData = await resp.json().catch(() => ({}));
+          showToast(`缓存刷新失败：${errData.message || `HTTP ${resp.status}`}`, 'error');
+        }
+      } catch (e) {
+        const errMsg = e.name === 'TimeoutError' || e.name === 'AbortError'
+          ? (IS_CLOUD_PROXY
+              ? '云端代理响应超时，请确认 Railway 服务正常运行'
+              : '代理服务响应超时，请确认 proxy_server.py 已启动')
+          : (IS_CLOUD_PROXY
+              ? '云端代理连接失败，请检查 Railway 部署状态'
+              : '代理服务未启动，请运行 start_proxy.bat');
+        showToast(errMsg, 'error');
+      } finally {
+        if (btn) { btn.textContent = origText; btn.disabled = false; }
+      }
+    }
+
+    // 更新不良类型筛选下拉框
+    function updateDefectFilterOptions(type) {
+      const select = document.getElementById(`${type}-exp-defect-filter`);
+      const data = type === 'smt' ? smtExperienceData : dipExperienceData;
+      const defectTypes = [...new Set(data.map(d => d.defectType))].sort();
+      select.innerHTML = '<option value="">全部不良类型</option>';
+      defectTypes.forEach(dt => {
+        select.innerHTML += `<option value="${dt}">${dt}</option>`;
+      });
+    }
+
+    // 过滤经验库数据
+    function filterExperience(type) {
+      const processFilter = document.getElementById(`${type}-exp-process-filter`).value;
+      const defectFilter = document.getElementById(`${type}-exp-defect-filter`).value;
+      const searchText = document.getElementById(`${type}-exp-search`).value.toLowerCase();
+      const data = type === 'smt' ? smtExperienceData : dipExperienceData;
+
+      let filtered = data.filter(d => {
+        const matchProcess = !processFilter || d.process === processFilter;
+        const matchDefect = !defectFilter || d.defectType === defectFilter;
+        const matchSearch = !searchText ||
+          d.defectType.toLowerCase().includes(searchText) ||
+          d.phenomenon.toLowerCase().includes(searchText) ||
+          d.cause.toLowerCase().includes(searchText) ||
+          d.solution.toLowerCase().includes(searchText);
+        return matchProcess && matchDefect && matchSearch;
+      });
+
+      // 排序
+      const sortState = expSortState[type];
+      if (sortState.field) {
+        filtered.sort((a, b) => {
+          let valA = a[sortState.field];
+          let valB = b[sortState.field];
+          if (typeof valA === 'string') {
+            valA = valA.toLowerCase();
+            valB = valB.toLowerCase();
+          }
+          if (valA < valB) return sortState.asc ? -1 : 1;
+          if (valA > valB) return sortState.asc ? 1 : -1;
+          return 0;
+        });
+      }
+
+      renderExperienceTable(type, filtered);
+    }
+
+    // 排序经验库数据
+    function sortExperience(type, field) {
+      const sortState = expSortState[type];
+      if (sortState.field === field) {
+        sortState.asc = !sortState.asc;
+      } else {
+        sortState.field = field;
+        sortState.asc = true;
+      }
+      filterExperience(type);
+    }
+
+    // 渲染经验库表格
+    function renderExperienceTable(type, data) {
+      const tbody = document.getElementById(`${type}-experience-table`);
+      const headerColor = type === 'smt' ? 'text-neon-purple' : 'text-neon-cyan';
+      
+      if (data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="py-8 text-center text-gray-500">没有找到匹配的数据</td></tr>';
+        return;
+      }
+      
+      tbody.innerHTML = data.map((d, i) => {
+        const levelClass = d.level === '高' ? 'text-neon-red' : (d.level === '中' ? 'text-neon-orange' : 'text-neon-green');
+        const levelBg = d.level === '高' ? 'bg-neon-red/20' : (d.level === '中' ? 'bg-neon-orange/20' : 'bg-neon-green/20');
+        return `
+          <tr class="border-b border-dark-border/50 hover:bg-white/5 transition-colors">
+            <td class="py-4 px-4 text-center text-gray-400 font-mono">${i + 1}</td>
+            <td class="py-4 px-4 ${headerColor} font-medium whitespace-nowrap">${d.processName}</td>
+            <td class="py-4 px-4 text-gray-200 whitespace-nowrap">${d.defectType}</td>
+            <td class="py-4 px-4 text-gray-300 text-sm">${d.phenomenon || '-'}</td>
+            <td class="py-4 px-4 text-neon-yellow text-sm">${d.impact || '-'}</td>
+            <td class="py-4 px-4 text-gray-400 text-sm">${d.cause || '-'}</td>
+            <td class="py-4 px-4 text-center">
+              <span class="px-3 py-1 rounded-full text-xs font-bold ${levelClass} ${levelBg}">${d.level}</span>
+            </td>
+            <td class="py-4 px-4 text-gray-400 text-sm">${d.solution || '-'}</td>
+            <td class="py-4 px-4 text-neon-blue text-xs">${d.standard || '-'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 导出经验库
+    function exportExperience(type) {
+      const data = type === 'smt' ? smtExperienceData : dipExperienceData;
+      const exportData = data.map(item => ({
+        '工序类别': item.processName,
+        '不良名称': item.defectType,
+        '不良表现': item.phenomenon || '',
+        '不良影响': item.impact || '',
+        '产生原因': item.cause || '',
+        '重要程度': item.level,
+        '快速改善措施': item.solution || '',
+        'IPC-A-610验收标准': item.standard || ''
+      }));
+
+      const worksheet = XLSX.utils.json_to_sheet(exportData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, type === 'smt' ? 'SMT不良经验库' : 'DIP不良经验库');
+      XLSX.writeFile(workbook, `${type === 'smt' ? 'SMT' : 'DIP'}过程不良经验库.xlsx`);
+    }
+
+    // 经验库文件导入
+    document.getElementById('smt-exp-file-input').addEventListener('change', (e) => importExperienceData(e, 'smt'));
+    document.getElementById('dip-exp-file-input').addEventListener('change', (e) => importExperienceData(e, 'dip'));
+
+    function importExperienceData(e, type) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const data = new Uint8Array(event.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+          const jsonData = XLSX.utils.sheet_to_json(worksheet);
+
+          if (jsonData.length === 0) {
+            alert('Excel文件中没有数据！');
+            return;
+          }
+
+          const processMap = type === 'smt' ? {
+            'SMT（印刷）': { process: 'smtPrint', processName: '焊膏印刷工序' },
+            'SMT（贴装）': { process: 'smtMount', processName: '元件贴装工序' },
+            'SMT（回流焊）': { process: 'smtReflow', processName: '回流焊接工序' },
+            '焊膏印刷工序': { process: 'smtPrint', processName: '焊膏印刷工序' },
+            '元件贴装工序': { process: 'smtMount', processName: '元件贴装工序' },
+            '回流焊接工序': { process: 'smtReflow', processName: '回流焊接工序' }
+          } : {
+            '插件工序': { process: 'insert', processName: '插件工序' },
+            '波峰焊工序': { process: 'wave', processName: '波峰焊工序' },
+            '后处理工序': { process: 'postProcess', processName: '后处理工序' },
+            '检测返修工序': { process: 'inspection', processName: '检测与返修工序' },
+            '检测与返修工序': { process: 'inspection', processName: '检测与返修工序' },
+            '其他': { process: 'pcbOther', processName: '其他' }
+          };
+
+          const importedData = jsonData.map(row => {
+            const processInfo = processMap[row['工序']] || processMap[row['工序类别']] || 
+              { process: type === 'smt' ? 'smtPrint' : 'insert', processName: row['工序'] || row['工序类别'] || '' };
+            return {
+              process: processInfo.process,
+              processName: processInfo.processName,
+              defectType: row['不良类型'] || row['不良名称'] || '',
+              phenomenon: row['不良现象'] || row['不良表现'] || '',
+              impact: row['不良影响'] || '',
+              cause: row['可能原因'] || row['产生原因'] || '',
+              solution: row['建议措施'] || row['快速改善措施'] || '',
+              level: row['重要程度'] || '中',
+              standard: row['验收标准'] || row['IPC-A-610验收标准'] || ''
+            };
+          }).filter(item => item.defectType && 
+            (type === 'smt' ? ['smtPrint', 'smtMount', 'smtReflow'].includes(item.process) : 
+             ['insert', 'wave', 'postProcess', 'inspection', 'pcbOther'].includes(item.process)));
+
+          const existingTypes = new Set((type === 'smt' ? smtExperienceData : dipExperienceData).map(d => d.defectType));
+          const newItems = importedData.filter(item => !existingTypes.has(item.defectType));
+
+          if (type === 'smt') {
+            smtExperienceData.push(...newItems);
+          } else {
+            dipExperienceData.push(...newItems);
+          }
+          
+          updateDefectFilterOptions(type);
+          filterExperience(type);
+
+          if (newItems.length > 0) {
+            alert(`成功导入 ${newItems.length} 条新的${type === 'smt' ? 'SMT' : 'DIP'}不良经验数据！\n（重复的数据已自动跳过）`);
+          } else {
+            alert('导入的所有数据已存在于经验库中，未添加新数据。');
+          }
+        } catch (error) {
+          alert('导入失败，请确保文件格式正确：\n' + error.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+  </script>
+
+  <!-- 代理配置弹窗 -->
+  <div id="proxyConfigModal" onclick="if(event.target===this)hideProxyConfig()" style="display:none; position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,0.7); align-items:center; justify-content:center;">
+    <div style="background:#141824; border:1px solid #2a3142; border-radius:16px; padding:24px; width:90%; max-width:500px; box-shadow:0 0 40px rgba(0,212,255,0.15);">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-xl font-display font-bold text-neon-cyan"><i class="fa fa-database mr-2"></i>数据缓存状态</h3>
+        <button onclick="hideProxyConfig()" class="text-gray-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <div id="proxyCacheStatus" class="text-sm text-gray-300 mb-4">
+        <i class="fa fa-spinner fa-spin mr-2"></i>加载中...
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button onclick="refreshProxyCache()" class="flex-1 btn-cyber bg-gradient-to-r from-neon-cyan to-neon-purple py-2">
+          <i class="fa fa-refresh mr-2"></i>刷新数据
+        </button>
+        <button onclick="hideProxyConfig()" class="px-6 py-2 rounded-lg border border-dark-border text-gray-400 hover:text-white transition-colors">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 登录验证弹窗 ===== -->
+  <div id="loginOverlay" style="position:fixed; inset:0; z-index:99999; background:#0a0c16; display:flex; align-items:center; justify-content:center; flex-direction:column;">
+    <div style="text-align:center; max-width:380px; width:90%;">
+      <div style="font-size:48px; margin-bottom:8px;">🛡️</div>
+      <h2 style="font-family:'Orbitron',sans-serif; font-size:22px; font-weight:700; background:linear-gradient(135deg,#00d4ff,#b44cff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:4px;">质量分析管理模块</h2>
+      <p style="color:#6b7280; font-size:13px; margin-bottom:28px;">请输入账号密码登录</p>
+      <div style="margin-bottom:14px;">
+        <input type="text" id="loginUser" placeholder="账号" autocomplete="off" style="width:100%; background:#141824; border:1px solid #2a3142; border-radius:8px; padding:11px 14px; color:#fff; font-size:14px; box-sizing:border-box; outline:none; transition:border-color 0.2s;">
+      </div>
+      <div style="margin-bottom:6px; position:relative;">
+        <input type="password" id="loginPass" placeholder="密码" style="width:100%; background:#141824; border:1px solid #2a3142; border-radius:8px; padding:11px 14px; color:#fff; font-size:14px; box-sizing:border-box; outline:none; transition:border-color 0.2s;">
+      </div>
+      <p id="loginError" style="color:#ef4444; font-size:12px; min-height:18px; margin-bottom:8px;"></p>
+      <button onclick="doLogin()" style="width:100%; padding:12px; border:none; border-radius:8px; background:linear-gradient(135deg,#00d4ff,#b44cff); color:#fff; font-size:15px; font-weight:600; cursor:pointer; transition:opacity 0.2s;">登 录</button>
+    </div>
+  </div>
+
+</body>
+</html>
